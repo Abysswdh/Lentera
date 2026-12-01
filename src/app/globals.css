@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+@theme inline {
+  /* Fonts */
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-sora), ui-sans-serif, system-ui, sans-serif;
+
+  /* Brand Orange (Primary CTA & Urun Dana) */
+  --color-orange-50: #FFEFE6;
+  --color-orange-100: #FFE7D9;
+  --color-orange-200: #FFCDB0;
+  --color-orange-500: #FF5E00;
+  --color-orange-600: #E65500;
+  --color-orange-700: #CC4B00;
+  --color-orange-750: #BF4700;
+  --color-orange-800: #993800;
+  --color-orange-900: #732A00;
+  --color-orange-950: #592100;
+
+  /* Brand Yellow (Lantern Glow & Highlights) */
+  --color-yellow-50: #FFF8E6;
+  --color-yellow-100: #FFF5DA;
+  --color-yellow-200: #FFEAB2;
+  --color-yellow-500: #FFBB05;
+  --color-yellow-600: #E6A805;
+  --color-yellow-700: #CC9604;
+  --color-yellow-750: #BF8C04;
+  --color-yellow-800: #997003;
+  --color-yellow-900: #735402;
+  --color-yellow-950: #594102;
+
+  /* Neutral Scale (Borders, Body Text, Headings) */
+  --color-neutral-50: #EEEEEE;
+  --color-neutral-100: #E5E5E5;
+  --color-neutral-200: #C9C9C9;
+  --color-neutral-500: #525252;
+  --color-neutral-600: #4A4A4A;
+  --color-neutral-700: #424242;
+  --color-neutral-750: #3E3E3E;
+  --color-neutral-800: #313131;
+  --color-neutral-900: #252525;
+  --color-neutral-950: #1D1D1D;
+
+  /* Green (Terdanai, Tervalidasi, Iklim & Sumber Daya) */
+  --color-green-50: #E8F6ED;
+  --color-green-100: #DCF1E4;
+  --color-green-200: #B7E2C7;
+  --color-green-500: #16A34A;
+  --color-green-600: #149343;
+  --color-green-700: #12823B;
+  --color-green-750: #117A38;
+  --color-green-800: #0D622C;
+  --color-green-900: #0A4921;
+  --color-green-950: #08391A;
+
+  /* Blue (Tahap Petisi, Digital Aman) */
+  --color-blue-50: #E9EFFD;
+  --color-blue-100: #DEE8FC;
+  --color-blue-200: #BBCFF9;
+  --color-blue-500: #2563EB;
+  --color-blue-600: #2159D4;
+  --color-blue-700: #1E4FBC;
+  --color-blue-750: #1C4AB0;
+  --color-blue-800: #163B8D;
+  --color-blue-900: #112D6A;
+  --color-blue-950: #0D2352;
+
+  /* Red (Error & Destructive States) */
+  --color-red-50: #FCE9E9;
+  --color-red-100: #FADEDE;
+  --color-red-200: #F4BCBC;
+  --color-red-500: #DC2626;
+  --color-red-600: #C62222;
+  --color-red-700: #B01E1E;
+  --color-red-750: #A51D1D;
+  --color-red-800: #841717;
+  --color-red-900: #631111;
+  --color-red-950: #4D0D0D;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #ffffff;
+  color: #1d1d1d;
+  font-family: var(--font-sans);
+}
+
+/* Lentera signature flame gradient */
+.bg-lentera-gradient {
+  background: linear-gradient(135deg, #FF5E00 0%, #FF7512 45%, #FFBB05 85%, #F9DF37 100%);
+}
+
+.text-lentera-gradient {
+  background: linear-gradient(135deg, #FF5E00 0%, #FF7512 50%, #FFBB05 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Warm lantern flame hero background matching the Lentera brand banner */
+.bg-lentera-hero {
+  background-color: #FF5E00;
+  background-image:
+    radial-gradient(circle at 82% 28%, rgba(249, 223, 55, 0.72) 0%, rgba(255, 187, 5, 0.28) 38%, transparent 65%),
+    radial-gradient(circle at 52% 72%, rgba(255, 94, 0, 0.65) 0%, transparent 55%),
+    linear-gradient(125deg, #FF5E00 0%, #FF7512 42%, #FFBB05 78%, #FFEAB2 100%);
+}
