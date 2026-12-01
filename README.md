@@ -1,4 +1,6 @@
-# Lentera
+<p align="center">
+  <img src="public/logos/lentera-wordmark-tagline-white.svg" alt="Lentera" width="300">
+</p>
 
 ## Team Workflow & Git Guidelines
 
