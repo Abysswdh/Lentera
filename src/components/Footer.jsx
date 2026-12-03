@@ -3,7 +3,7 @@ import Link from "next/link";
 export default function Footer() {
   return (
     <footer className="border-t border-neutral-800 bg-neutral-950 text-white">
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+      <div className="mx-auto max-w-7xl px-6 py-12 sm:px-10 lg:px-14">
         <div className="grid gap-10 md:grid-cols-3">
           <div>
             <img
@@ -19,7 +19,7 @@ export default function Footer() {
           </div>
 
           <div>
-            <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-yellow-500">
+            <h3 className="font-display text-sm font-bold text-yellow-500">
               Navigasi
             </h3>
             <ul className="mt-4 space-y-2.5 text-sm text-neutral-200">
@@ -30,18 +30,18 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  href="/jelajah"
+                  href="/petisi"
                   className="transition-colors hover:text-white"
                 >
-                  Jelajah Inovasi
+                  Petisi Inovasi
                 </Link>
               </li>
               <li>
                 <Link
-                  href="/buat"
+                  href="/urun-dana"
                   className="transition-colors hover:text-white"
                 >
-                  Ajukan Ide
+                  Urun Dana
                 </Link>
               </li>
               <li>
@@ -56,13 +56,13 @@ export default function Footer() {
           </div>
 
           <div>
-            <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-yellow-500">
+            <h3 className="font-display text-sm font-bold text-yellow-500">
               Fokus Dampak
             </h3>
             <ul className="mt-4 space-y-2.5 text-sm text-neutral-200">
               <li>
                 <Link
-                  href="/jelajah?category=iklim"
+                  href="/petisi?category=iklim"
                   className="transition-colors hover:text-white"
                 >
                   Iklim &amp; Sumber Daya
@@ -70,7 +70,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  href="/jelajah?category=ekonomi"
+                  href="/petisi?category=ekonomi"
                   className="transition-colors hover:text-white"
                 >
                   Ekonomi Inklusif
@@ -78,7 +78,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  href="/jelajah?category=digital"
+                  href="/petisi?category=digital"
                   className="transition-colors hover:text-white"
                 >
                   Digital Aman

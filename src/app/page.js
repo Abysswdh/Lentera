@@ -1,202 +1,479 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  CheckCircle2,
-  Coins,
-  FileSignature,
+  ChevronDown,
   Flame,
-  Sparkles,
+  MapPin,
+  Users,
 } from "lucide-react";
+import AuthModal from "@/components/AuthModal";
 import CampaignCard from "@/components/CampaignCard";
-import { getCampaigns, getPlatformStats } from "@/lib/campaigns";
-import { formatRupiah } from "@/lib/format";
+import MemberHome from "@/components/MemberHome";
+import { FadeIn, StaggerGrid, StaggerItem } from "@/components/Motion";
+import {
+  getCampaigns,
+  getCurrentUser,
+  getPlatformStats,
+  getUserActivity,
+} from "@/lib/campaigns";
+import {
+  CATEGORY_META,
+  STAGE_META,
+  formatRupiah,
+  getProgressPercent,
+} from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
+const EDITORIAL_STEPS = [
+  {
+    number: "01",
+    title: "Mulai dari petisi kebutuhan",
+    description:
+      "Inovator, UMKM, dan komunitas merumuskan gagasan yang relevan bagi warga sekitar lengkap dengan target suara awal.",
+  },
+  {
+    number: "02",
+    title: "Divalidasi langsung oleh warga",
+    description:
+      "Publik membaca rencana, berdiskusi di kolom komentar, dan membubuhkan tanda tangan untuk membuktikan urgensi.",
+  },
+  {
+    number: "03",
+    title: "Otomatis terbuka untuk urun dana",
+    description:
+      "Begitu target tanda tangan terpenuhi, proyek otomatis naik ke tahap urun dana agar masyarakat dapat ikut mendanai.",
+  },
+];
+
 export default async function HomePage() {
-  const [{ campaigns }, stats] = await Promise.all([
+  const [{ user, profile }, { campaigns }, stats] = await Promise.all([
+    getCurrentUser(),
     getCampaigns(),
     getPlatformStats(),
   ]);
 
-  const featuredCampaigns = campaigns.slice(0, 6);
+  if (user) {
+    const activity = await getUserActivity(user.id);
+    const displayName =
+      profile?.full_name ||
+      user.user_metadata?.full_name ||
+      user.user_metadata?.name ||
+      user.email?.split("@")[0] ||
+      "Kontributor";
+
+    return (
+      <MemberHome
+        displayName={displayName}
+        campaigns={campaigns}
+        activity={activity}
+      />
+    );
+  }
+
+  const petitionCampaigns = campaigns
+    .filter((item) => item.stage === "petisi")
+    .sort((a, b) => {
+      const ratioA = (a.signature_count || 0) / (a.signature_target || 1);
+      const ratioB = (b.signature_count || 0) / (b.signature_target || 1);
+      return ratioB - ratioA;
+    });
+
+  const fundingCampaigns = campaigns.filter(
+    (item) => item.stage === "urun_dana" || item.stage === "terdanai"
+  );
+
+  const spotlightCampaign = petitionCampaigns[0] || campaigns[0] || null;
+  const spotlightStage = spotlightCampaign
+    ? STAGE_META[spotlightCampaign.stage] || STAGE_META.petisi
+    : null;
+  const spotlightCategory = spotlightCampaign
+    ? CATEGORY_META[spotlightCampaign.category] || CATEGORY_META.ekonomi
+    : null;
+  const spotlightIsPetition = spotlightCampaign?.stage === "petisi";
+  const spotlightPercent = spotlightCampaign
+    ? spotlightIsPetition
+      ? getProgressPercent(
+          spotlightCampaign.signature_count,
+          spotlightCampaign.signature_target
+        )
+      : getProgressPercent(
+          spotlightCampaign.funding_raised,
+          spotlightCampaign.funding_target
+        )
+    : 0;
 
   return (
     <div>
-      {/* Hero Section */}
-      <section className="bg-lentera-hero relative overflow-hidden text-white">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 sm:px-6 md:grid-cols-12 md:py-24">
-          <div className="md:col-span-7">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/20 px-3.5 py-1.5 text-xs font-semibold backdrop-blur-sm">
-              <Flame className="h-4 w-4 text-yellow-100" />
-              <span>Validasi Petisi Terlebih Dahulu, Danai Kemudian</span>
-            </div>
+      {/* 1-Screen Cinematic Hero */}
+      <section
+        id="guest-hero"
+        className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-neutral-950 text-white"
+      >
+        <img
+          src="/images/lentera-hero.jpeg"
+          alt="Komunitas menyalakan lentera bersama"
+          className="absolute inset-0 h-full w-full object-cover object-[76%_center] md:object-center"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-neutral-950/92 via-neutral-950/45 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-neutral-950/75 via-transparent to-neutral-950/35" />
 
-            <h1 className="mt-5 font-display text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-              Nyalakan Terang bagi Inovasi yang Dibutuhkan Komunitas.
+        <div className="relative z-10 mx-auto flex w-full max-w-[1680px] flex-1 items-center px-6 pb-16 pt-24 sm:px-10 lg:px-14 xl:px-20">
+          <FadeIn immediate y={20} className="max-w-lg">
+            <span className="bg-lentera-gradient mb-6 block h-0.5 w-12 rounded-full" />
+
+            <h1 className="font-display text-5xl font-extrabold leading-[1.04] tracking-tight sm:text-6xl lg:text-[68px]">
+              Sinari <span className="text-lentera-gradient">Inovasi.</span>
+              <br />
+              Wujudkan Bersama.
             </h1>
 
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-orange-50 sm:text-lg">
-              Lentera menghubungkan inovator lokal dengan dukungan publik dalam
-              dua tahap nyata: kumpulkan suara petisi untuk membuktikan urgensi,
-              lalu buka urun dana untuk mewujudkannya bersama.
+            <p className="mt-6 max-w-md text-base leading-relaxed text-white/80 sm:text-lg">
+              Ruang kolaborasi bagi inovator lokal dan masyarakat &mdash;
+              validasi kebutuhan lewat petisi, lalu danai solusi nyata bersama.
             </p>
 
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-9 flex flex-wrap items-center gap-6">
               <Link
-                href="/jelajah"
-                className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-orange-600 shadow-md transition-transform hover:-translate-y-0.5"
+                href="#temukan-inovasi"
+                className="inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-bold text-neutral-950 shadow-md transition-transform hover:-translate-y-0.5 hover:bg-orange-50"
               >
                 Jelajahi Inovasi
                 <ArrowRight className="h-4 w-4" />
               </Link>
-              <Link
-                href="/buat"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/50 bg-white/15 px-6 py-3.5 text-sm font-bold text-white backdrop-blur-xs transition-colors hover:bg-white/25"
-              >
-                Ajukan Ide Baru
-              </Link>
-            </div>
-          </div>
-
-          <div className="md:col-span-5">
-            <div className="rounded-3xl border border-white/25 bg-white/15 p-6 backdrop-blur-md">
-              <img
-                src="/logos/lentera-wordmark-tagline-white.svg"
-                alt="Lentera — Menyalakan Terang"
-                className="h-20 w-auto"
+              <AuthModal
+                nextPath="/"
+                trigger={
+                  <span className="inline-flex items-center gap-1.5">
+                    Masuk atau Daftar
+                    <ArrowRight className="h-4 w-4" />
+                  </span>
+                }
+                triggerClassName="text-sm font-semibold text-white/90 underline-offset-4 transition-colors hover:text-white hover:underline"
               />
-              <div className="mt-6 space-y-3 text-sm">
-                <div className="flex items-center justify-between rounded-xl bg-white/15 px-4 py-3">
-                  <span className="text-orange-50">Tahap 1 • Petisi</span>
-                  <span className="font-bold">Bukti Kebutuhan Publik</span>
+            </div>
+          </FadeIn>
+        </div>
+
+        <div className="relative z-10 mx-auto w-full max-w-[1680px] px-6 pb-8 sm:px-10 lg:px-14 xl:px-20">
+          <FadeIn immediate delay={0.2} y={8}>
+            <Link
+              href="#temukan-inovasi"
+              className="inline-flex items-center gap-2 text-xs font-medium text-white/75 transition-colors hover:text-white"
+            >
+              <span>Gulir untuk menjelajah</span>
+              <ChevronDown className="h-4 w-4 animate-bounce" />
+            </Link>
+          </FadeIn>
+        </div>
+      </section>
+
+      {/* Editorial Impact Strip + Spotlight + Discovery */}
+      <section id="temukan-inovasi" className="bg-white py-20">
+        <div className="mx-auto max-w-7xl px-6 sm:px-10 lg:px-14">
+          {/* Clean Hairline Impact Figures */}
+          <FadeIn>
+            <div className="grid gap-6 border-y border-neutral-100 py-7 sm:grid-cols-3">
+              <div className="flex items-baseline gap-3">
+                <span className="font-display text-3xl font-extrabold text-neutral-950">
+                  {stats.totalCampaigns}
+                </span>
+                <span className="text-sm text-neutral-600">
+                  inovasi komunitas berjalan
+                </span>
+              </div>
+              <div className="flex items-baseline gap-3">
+                <span className="font-display text-3xl font-extrabold text-blue-600">
+                  {stats.totalSignatures.toLocaleString("id-ID")}
+                </span>
+                <span className="text-sm text-neutral-600">
+                  dukungan suara publik
+                </span>
+              </div>
+              <div className="flex items-baseline gap-3">
+                <span className="font-display text-3xl font-extrabold text-orange-600">
+                  {formatRupiah(stats.totalFunding)}
+                </span>
+                <span className="text-sm text-neutral-600">
+                  dana terkumpul bersama
+                </span>
+              </div>
+            </div>
+          </FadeIn>
+
+          {/* Kickstarter-style Asymmetric Spotlight */}
+          {spotlightCampaign && (
+            <FadeIn className="mt-16 border-b border-neutral-100 pb-16">
+              <div className="flex items-end justify-between gap-4">
+                <h2 className="font-display text-2xl font-bold text-neutral-950 sm:text-3xl">
+                  Pilihan Hari Ini
+                </h2>
+                <Link
+                  href="/petisi"
+                  className="text-sm font-semibold text-neutral-600 transition-colors hover:text-orange-600"
+                >
+                  Semua kampanye &rarr;
+                </Link>
+              </div>
+
+              <div className="mt-8 grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
+                <Link
+                  href={`/ide/${spotlightCampaign.slug}`}
+                  className="group block aspect-16/10 overflow-hidden rounded-xl bg-neutral-100 lg:col-span-7"
+                >
+                  <img
+                    src={
+                      spotlightCampaign.image_url ||
+                      "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80"
+                    }
+                    alt={spotlightCampaign.title}
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                </Link>
+
+                <div className="lg:col-span-5">
+                  <p className="text-xs font-semibold text-neutral-600">
+                    <span className={spotlightIsPetition ? "text-blue-700" : "text-orange-600"}>
+                      {spotlightStage.label}
+                    </span>
+                    <span className="mx-2 text-neutral-300">&bull;</span>
+                    <span>{spotlightCategory.label}</span>
+                  </p>
+
+                  <h3 className="mt-4 font-display text-2xl font-extrabold leading-snug text-neutral-950 sm:text-3xl">
+                    <Link
+                      href={`/ide/${spotlightCampaign.slug}`}
+                      className="transition-colors hover:text-orange-600"
+                    >
+                      {spotlightCampaign.title}
+                    </Link>
+                  </h3>
+
+                  <p className="mt-3 text-sm leading-relaxed text-neutral-600 sm:text-base">
+                    {spotlightCampaign.summary}
+                  </p>
+
+                  <p className="mt-4 inline-flex items-center gap-2 text-xs font-medium text-neutral-500">
+                    <MapPin className="h-3.5 w-3.5 text-orange-500" />
+                    <span>{spotlightCampaign.location}</span>
+                    <span>&bull;</span>
+                    <span>{spotlightCampaign.creator_name}</span>
+                  </p>
+
+                  <div className="mt-6">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-neutral-100">
+                      <div
+                        className={`h-full rounded-full ${spotlightStage.barClass}`}
+                        style={{ width: `${spotlightPercent}%` }}
+                      />
+                    </div>
+                    <div className="mt-2.5 flex items-center justify-between text-xs font-bold">
+                      {spotlightIsPetition ? (
+                        <>
+                          <span className="inline-flex items-center gap-1.5 text-blue-700">
+                            <Users className="h-3.5 w-3.5" />
+                            {spotlightCampaign.signature_count} /{" "}
+                            {spotlightCampaign.signature_target} suara
+                          </span>
+                          <span className="text-neutral-500">
+                            {spotlightPercent}% tervalidasi
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="inline-flex items-center gap-1.5 text-orange-600">
+                            <Flame className="h-3.5 w-3.5" />
+                            {formatRupiah(spotlightCampaign.funding_raised)}
+                          </span>
+                          <span className="text-neutral-500">
+                            {spotlightPercent}% tercapai
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  <Link
+                    href={`/ide/${spotlightCampaign.slug}`}
+                    className="mt-6 inline-flex items-center gap-2 rounded-full bg-neutral-950 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-orange-500"
+                  >
+                    Dukung Inovasi Ini
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
                 </div>
-                <div className="flex items-center justify-between rounded-xl bg-white/15 px-4 py-3">
-                  <span className="text-orange-50">Tahap 2 • Urun Dana</span>
-                  <span className="font-bold">Terbuka Otomatis</span>
+              </div>
+            </FadeIn>
+          )}
+
+          {/* Petition Stage Row */}
+          {petitionCampaigns.length > 0 && (
+            <div className="mt-16">
+              <FadeIn>
+                <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-end">
+                  <div>
+                    <h2 className="font-display text-2xl font-bold text-neutral-950">
+                      Menunggu Suara Publik
+                    </h2>
+                    <p className="mt-1 text-sm text-neutral-500">
+                      Petisi gagasan lokal yang sedang mengumpulkan validasi warga.
+                    </p>
+                  </div>
+                  <Link
+                    href="/petisi"
+                    className="text-sm font-semibold text-blue-600 hover:text-blue-700"
+                  >
+                    Lihat semua petisi &rarr;
+                  </Link>
                 </div>
+              </FadeIn>
+
+              <StaggerGrid className="mt-7 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {petitionCampaigns.slice(0, 3).map((campaign) => (
+                  <StaggerItem key={campaign.slug}>
+                    <CampaignCard campaign={campaign} />
+                  </StaggerItem>
+                ))}
+              </StaggerGrid>
+            </div>
+          )}
+
+          {/* Funding Stage Row */}
+          {fundingCampaigns.length > 0 && (
+            <div className="mt-16">
+              <FadeIn>
+                <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-end">
+                  <div>
+                    <h2 className="font-display text-2xl font-bold text-neutral-950">
+                      Terbuka untuk Urun Dana
+                    </h2>
+                    <p className="mt-1 text-sm text-neutral-500">
+                      Inovasi tervalidasi yang siap diwujudkan bersama komunitas.
+                    </p>
+                  </div>
+                  <Link
+                    href="/urun-dana"
+                    className="text-sm font-semibold text-orange-600 hover:text-orange-700"
+                  >
+                    Lihat semua urun dana &rarr;
+                  </Link>
+                </div>
+              </FadeIn>
+
+              <StaggerGrid className="mt-7 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {fundingCampaigns.slice(0, 3).map((campaign) => (
+                  <StaggerItem key={campaign.slug}>
+                    <CampaignCard campaign={campaign} />
+                  </StaggerItem>
+                ))}
+              </StaggerGrid>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Asymmetric Human Editorial Story */}
+      <section className="bg-lentera-surface border-t border-neutral-100 py-20">
+        <div className="mx-auto grid max-w-7xl items-center gap-12 px-6 sm:px-10 lg:grid-cols-12 lg:px-14">
+          {/* Photo Collage Left */}
+          <FadeIn className="grid grid-cols-2 gap-4 lg:col-span-6">
+            <div className="overflow-hidden rounded-2xl bg-neutral-200">
+              <img
+                src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=80"
+                alt="Tim kolaborasi berdiskusi menyusun gagasan bersama"
+                className="h-full min-h-72 w-full object-cover"
+              />
+            </div>
+            <div className="grid gap-4 pt-6">
+              <div className="aspect-4/3 overflow-hidden rounded-2xl bg-neutral-200">
+                <img
+                  src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1200&q=80"
+                  alt="Sekelompok anak muda merayakan kebersamaan"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <div className="aspect-4/3 overflow-hidden rounded-2xl bg-neutral-200">
+                <img
+                  src="https://images.unsplash.com/photo-1531545514256-b1400bc00f31?auto=format&fit=crop&w=1200&q=80"
+                  alt="Komunitas bekerja sama membangun proyek nyata"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            </div>
+          </FadeIn>
+
+          {/* Editorial Narrative Right */}
+          <FadeIn delay={0.1} className="lg:col-span-6">
+            <span className="bg-lentera-gradient block h-1 w-10 rounded-full" />
+            <h2 className="mt-4 font-display text-3xl font-bold leading-tight text-neutral-950 sm:text-4xl">
+              Bagaimana ide lokal tumbuh di Lentera
+            </h2>
+
+            <div className="mt-8 divide-y divide-neutral-200/80">
+              {EDITORIAL_STEPS.map((item) => (
+                <div key={item.number} className="flex gap-5 py-5 first:pt-0 last:pb-0">
+                  <span className="font-display text-lg font-extrabold text-orange-500">
+                    {item.number}
+                  </span>
+                  <div>
+                    <h3 className="font-display text-base font-bold text-neutral-950">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1 text-sm leading-relaxed text-neutral-600">
+                      {item.description}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </FadeIn>
+        </div>
+      </section>
+
+      {/* Editorial Photo Closing Band */}
+      <section className="bg-white py-20">
+        <FadeIn className="mx-auto max-w-7xl px-6 sm:px-10 lg:px-14">
+          <div className="relative overflow-hidden rounded-xl bg-neutral-950 px-8 py-14 text-white sm:px-14">
+            <img
+              src="https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?auto=format&fit=crop&w=1200&q=80"
+              alt="Komunitas berkumpul dan berkolaborasi"
+              className="absolute inset-0 h-full w-full object-cover opacity-35"
+            />
+            <div className="relative z-10 flex flex-col items-start justify-between gap-8 md:flex-row md:items-center">
+              <div className="max-w-xl">
+                <img
+                  src="/logos/lentera-monogram-white.svg"
+                  alt="Lentera"
+                  className="h-9 w-auto"
+                />
+                <h2 className="mt-4 font-display text-3xl font-extrabold leading-tight sm:text-4xl">
+                  Punya gagasan untuk sekitarmu?{" "}
+                  <span className="text-lentera-gradient">
+                    Nyalakan sekarang.
+                  </span>
+                </h2>
+                <p className="mt-3 text-sm leading-relaxed text-white/80 sm:text-base">
+                  Mulai dari satu petisi sederhana, kumpulkan dukungan warga,
+                  dan ajak publik berkolaborasi mewujudkannya.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4">
+                <Link
+                  href="/petisi?ajukan=1"
+                  className="inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-bold text-neutral-950 transition-colors hover:bg-orange-50"
+                >
+                  Mulai Petisi
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+                <AuthModal
+                  nextPath="/"
+                  triggerLabel="Masuk akun"
+                  triggerClassName="text-sm font-semibold text-white/90 underline-offset-4 transition-colors hover:text-white hover:underline"
+                />
               </div>
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* Live Stats Strip */}
-      <section className="border-b border-neutral-100 bg-orange-50/40">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 divide-y divide-neutral-100 px-4 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-6">
-          <div className="py-6 sm:pr-6">
-            <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
-              Inisiatif Aktif
-            </p>
-            <p className="mt-1 font-display text-3xl font-extrabold text-neutral-950">
-              {stats.totalCampaigns} Inovasi
-            </p>
-          </div>
-          <div className="py-6 sm:px-6">
-            <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
-              Total Suara Petisi
-            </p>
-            <p className="mt-1 font-display text-3xl font-extrabold text-blue-600">
-              {stats.totalSignatures.toLocaleString("id-ID")} Tanda Tangan
-            </p>
-          </div>
-          <div className="py-6 sm:pl-6">
-            <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
-              Dana Terhimpun
-            </p>
-            <p className="mt-1 font-display text-3xl font-extrabold text-orange-600">
-              {formatRupiah(stats.totalFunding)}
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* How It Works */}
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-        <div className="max-w-2xl">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-yellow-50 px-3 py-1 text-xs font-bold text-yellow-800">
-            <Sparkles className="h-3.5 w-3.5" />
-            Alur Validasi Dua Tahap
-          </span>
-          <h2 className="mt-3 font-display text-3xl font-bold text-neutral-950">
-            Bagaimana Lentera Bekerja
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-neutral-500 sm:text-base">
-            Setiap ide diuji relevansinya bersama masyarakat terlebih dahulu
-            sebelum memasuki tahap penggalangan dana.
-          </p>
-        </div>
-
-        <div className="mt-10 grid gap-6 md:grid-cols-3">
-          <div className="rounded-2xl border border-neutral-100 bg-white p-6">
-            <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-              <FileSignature className="h-5 w-5" />
-            </div>
-            <h3 className="mt-4 font-display text-lg font-bold text-neutral-950">
-              1. Ajukan Petisi Solusi
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-neutral-500">
-              Inovator memaparkan masalah nyata di bidang iklim, ekonomi lokal,
-              atau keamanan digital beserta target dukungan suara awal.
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-neutral-100 bg-white p-6">
-            <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-green-50 text-green-600">
-              <CheckCircle2 className="h-5 w-5" />
-            </div>
-            <h3 className="mt-4 font-display text-lg font-bold text-neutral-950">
-              2. Validasi Suara Publik
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-neutral-500">
-              Masyarakat membaca rancangan ide, berdiskusi, dan memberi tanda
-              tangan. Target suara tercapai menandakan kebutuhan nyata.
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-neutral-100 bg-white p-6">
-            <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
-              <Coins className="h-5 w-5" />
-            </div>
-            <h3 className="mt-4 font-display text-lg font-bold text-neutral-950">
-              3. Buka Urun Dana Otomatis
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-neutral-500">
-              Saat target tanda tangan terpenuhi, status kampanye otomatis
-              berubah menjadi Urun Dana agar publik dapat ikut mendanai.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Featured Campaigns */}
-      <section className="border-t border-neutral-100 bg-neutral-50/60 py-16">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <h2 className="font-display text-3xl font-bold text-neutral-950">
-                Inovasi Pilihan Komunitas
-              </h2>
-              <p className="mt-2 text-sm text-neutral-500 sm:text-base">
-                Dukung petisi yang sedang berjalan atau bantu danai proyek yang
-                sudah tervalidasi.
-              </p>
-            </div>
-            <Link
-              href="/jelajah"
-              className="inline-flex items-center gap-1.5 text-sm font-bold text-orange-600 hover:text-orange-700"
-            >
-              Lihat semua kampanye
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {featuredCampaigns.map((campaign) => (
-              <CampaignCard key={campaign.slug} campaign={campaign} />
-            ))}
-          </div>
-        </div>
+        </FadeIn>
       </section>
     </div>
   );
