@@ -86,6 +86,7 @@ body {
   background-color: #ffffff;
   color: #1d1d1d;
   font-family: var(--font-sans);
+  overflow-x: clip;
 }
 
 /* Lentera signature flame gradient */
