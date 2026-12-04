@@ -12,12 +12,13 @@ import {
   CheckCircle2,
   Loader2,
   MapPin,
+  Minus,
   Plus,
   Sparkles,
   Trash2,
   Upload,
 } from "lucide-react";
-import { BudgetDonutChart, ProjectGanttChart } from "@/components/CampaignCharts";
+import { ProjectGanttChart } from "@/components/CampaignCharts";
 import CreatorAvatar from "@/components/CreatorAvatar";
 import { createCampaignAction } from "@/lib/actions";
 import {
@@ -28,11 +29,22 @@ import {
 import { formatRupiah } from "@/lib/format";
 
 const TOTAL_STEPS = 5;
+const MAX_RAB_ITEMS = 5;
+const MIN_SIGNATURE_TARGET = 10;
+const MAX_SIGNATURE_TARGET = 500;
+
+const BUDGET_COLORS = [
+  "#FF5E00",
+  "#1D1D1D",
+  "#FFBB05",
+  "#16A34A",
+  "#2563EB",
+];
 
 const INITIAL_RAB = [
-  { label: "Pengadaan Alat & Material", amount: 12000000 },
-  { label: "Instalasi & Uji Lapangan", amount: 6000000 },
-  { label: "Pelatihan Warga & Operasional", amount: 4000000 },
+  { id: "rab-1", label: "Pengadaan Alat & Material", amount: 12000000 },
+  { id: "rab-2", label: "Instalasi & Uji Lapangan", amount: 6000000 },
+  { id: "rab-3", label: "Pelatihan Warga & Operasional", amount: 4000000 },
 ];
 
 const INITIAL_ROADMAP = [
@@ -41,6 +53,240 @@ const INITIAL_ROADMAP = [
   { title: "Implementasi & Pelatihan", startMonth: 4, durationMonths: 2 },
   { title: "Evaluasi & Laporan Dampak", startMonth: 6, durationMonths: 1 },
 ];
+
+const ID_NUMBER_FORMAT = new Intl.NumberFormat("id-ID");
+
+function computeAllocations(items) {
+  const amounts = items.map((item) => Math.max(0, Number(item.amount) || 0));
+  const total = amounts.reduce((sum, val) => sum + val, 0);
+
+  if (total <= 0) {
+    return items.map((item, idx) => ({
+      id: item.id,
+      label: item.label.trim() || `Pos ${idx + 1}`,
+      amount: 0,
+      percent: 0,
+      description: "Rencana alokasi dana proyek.",
+    }));
+  }
+
+  const shares = amounts.map((amt, idx) => {
+    const exact = (amt / total) * 100;
+    const floor = Math.floor(exact);
+    return { idx, amt, floor, remainder: exact - floor };
+  });
+
+  let remaining = 100 - shares.reduce((sum, s) => sum + s.floor, 0);
+  const byRemainder = [...shares]
+    .filter((s) => s.amt > 0)
+    .sort((a, b) => b.remainder - a.remainder);
+
+  for (let i = 0; i < remaining && byRemainder.length > 0; i += 1) {
+    shares[byRemainder[i % byRemainder.length].idx].floor += 1;
+  }
+
+  return items.map((item, idx) => ({
+    id: item.id,
+    label: item.label.trim() || `Pos ${idx + 1}`,
+    amount: amounts[idx],
+    percent: shares[idx].floor,
+    description: "Rencana alokasi dana proyek.",
+  }));
+}
+
+function RupiahInput({ value, onChange, ariaLabel }) {
+  const inputRef = useRef(null);
+  const formatted = value > 0 ? ID_NUMBER_FORMAT.format(value) : "";
+
+  function handleChange(event) {
+    const raw = event.target.value;
+    const caret = event.target.selectionStart ?? raw.length;
+    const digitsBeforeCaret = raw.slice(0, caret).replace(/\D/g, "").length;
+    const digits = raw.replace(/\D/g, "").slice(0, 12);
+    const nextValue = digits ? Number.parseInt(digits, 10) : 0;
+
+    onChange(nextValue);
+
+    const nextFormatted = nextValue > 0 ? ID_NUMBER_FORMAT.format(nextValue) : "";
+    requestAnimationFrame(() => {
+      const el = inputRef.current;
+      if (!el || document.activeElement !== el) return;
+      let pos = 0;
+      let seenDigits = 0;
+      while (pos < nextFormatted.length && seenDigits < digitsBeforeCaret) {
+        if (/\d/.test(nextFormatted[pos])) {
+          seenDigits += 1;
+        }
+        pos += 1;
+      }
+      el.setSelectionRange(pos, pos);
+    });
+  }
+
+  return (
+    <div className="flex items-center rounded-lg border border-neutral-200 bg-neutral-50/60 px-2.5 py-1.5 transition-colors focus-within:border-neutral-950 focus-within:bg-white">
+      <span className="mr-1.5 select-none text-xs font-semibold text-neutral-400">
+        Rp
+      </span>
+      <input
+        ref={inputRef}
+        type="text"
+        inputMode="numeric"
+        aria-label={ariaLabel}
+        value={formatted}
+        onChange={handleChange}
+        placeholder="0"
+        className="w-full min-w-0 bg-transparent text-right font-display text-sm font-bold tabular-nums text-orange-600 outline-none placeholder:text-neutral-300"
+      />
+    </div>
+  );
+}
+
+function StudioBudgetChart({ allocation = [], totalTarget = 0 }) {
+  const [hoveredIdx, setHoveredIdx] = useState(null);
+
+  if (!Array.isArray(allocation) || allocation.length === 0) {
+    return null;
+  }
+
+  const radius = 74;
+  const circumference = 2 * Math.PI * radius;
+  const activeSlices = allocation
+    .map((item, idx) => ({ ...item, idx }))
+    .filter((item) => item.amount > 0);
+  const gap = activeSlices.length > 1 ? 3.5 : 0;
+  const usableCircumference = Math.max(
+    0,
+    circumference - activeSlices.length * gap
+  );
+
+  let cursor = 0;
+  const segments = activeSlices.map((item) => {
+    const length =
+      totalTarget > 0 ? (item.amount / totalTarget) * usableCircumference : 0;
+    const offset = cursor;
+    cursor += length + gap;
+    return {
+      ...item,
+      length,
+      offset,
+      color: BUDGET_COLORS[item.idx % BUDGET_COLORS.length],
+    };
+  });
+
+  const hoveredItem =
+    hoveredIdx !== null && allocation[hoveredIdx] ? allocation[hoveredIdx] : null;
+
+  return (
+    <div className="rounded-xl border border-neutral-200/80 bg-white p-5">
+      <div className="relative mx-auto aspect-square w-44 max-w-full sm:w-48">
+        <svg
+          viewBox="0 0 200 200"
+          className="h-full w-full overflow-visible"
+          role="img"
+          aria-label="Diagram alokasi anggaran RAB"
+        >
+          {segments.length === 0 ? (
+            <circle
+              cx="100"
+              cy="100"
+              r={radius}
+              fill="none"
+              stroke="#E5E5E5"
+              strokeWidth="26"
+            />
+          ) : (
+            <g transform="rotate(-90 100 100)">
+              {segments.map((seg) => {
+                const isDimmed = hoveredIdx !== null && hoveredIdx !== seg.idx;
+                return (
+                  <circle
+                    key={seg.id || seg.idx}
+                    cx="100"
+                    cy="100"
+                    r={radius}
+                    fill="none"
+                    stroke={seg.color}
+                    strokeWidth={hoveredIdx === seg.idx ? "29" : "26"}
+                    strokeDasharray={`${seg.length} ${Math.max(
+                      0,
+                      circumference - seg.length
+                    )}`}
+                    strokeDashoffset={-seg.offset}
+                    opacity={isDimmed ? 0.3 : 1}
+                    className="cursor-pointer transition-all duration-150"
+                    onMouseEnter={() => setHoveredIdx(seg.idx)}
+                    onMouseLeave={() => setHoveredIdx(null)}
+                  />
+                );
+              })}
+            </g>
+          )}
+        </svg>
+
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
+          {hoveredItem ? (
+            <>
+              <span className="max-w-full truncate text-[11px] font-semibold text-neutral-500">
+                {hoveredItem.label}
+              </span>
+              <span className="mt-0.5 max-w-full truncate font-display text-xs font-extrabold text-neutral-950 sm:text-sm">
+                {formatRupiah(hoveredItem.amount)}
+              </span>
+              <span className="mt-0.5 text-[11px] font-bold text-orange-600">
+                {hoveredItem.percent}%
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="text-[11px] font-medium text-neutral-500">
+                Total RAB
+              </span>
+              <span className="mt-0.5 max-w-full truncate font-display text-xs font-extrabold text-neutral-950 sm:text-sm">
+                {formatRupiah(totalTarget)}
+              </span>
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-4 space-y-2.5 border-t border-neutral-100 pt-4">
+        {allocation.map((item, idx) => {
+          const color = BUDGET_COLORS[idx % BUDGET_COLORS.length];
+          const isActive = hoveredIdx === idx;
+          return (
+            <div
+              key={item.id || idx}
+              onMouseEnter={() => setHoveredIdx(idx)}
+              onMouseLeave={() => setHoveredIdx(null)}
+              className={`flex items-start justify-between gap-3 rounded-lg px-2 py-1 text-xs transition-colors ${
+                isActive ? "bg-neutral-50" : ""
+              }`}
+            >
+              <div className="flex min-w-0 flex-1 items-start gap-2">
+                <span
+                  className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: color }}
+                />
+                <span className="break-words font-semibold leading-snug text-neutral-800">
+                  {item.label}
+                </span>
+              </div>
+              <div className="shrink-0 text-right tabular-nums">
+                <span className="font-display font-extrabold text-neutral-950">
+                  {item.percent}%
+                </span>
+                <span className="ml-1.5 text-neutral-500">
+                  ({formatRupiah(item.amount)})
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 function compressImageFile(file) {
   return new Promise((resolve, reject) => {
@@ -71,6 +317,7 @@ export default function CampaignStudio({
 }) {
   const router = useRouter();
   const fileInputRef = useRef(null);
+  const nextRabIdRef = useRef(INITIAL_RAB.length + 1);
 
   const [step, setStep] = useState(1);
 
@@ -113,22 +360,10 @@ export default function CampaignStudio({
     [rabItems]
   );
 
-  const computedAllocation = useMemo(() => {
-    const safeTotal = totalFundingTarget > 0 ? totalFundingTarget : 1;
-    let used = 0;
-    return rabItems.map((item, idx) => {
-      const percent =
-        idx === rabItems.length - 1
-          ? Math.max(0, 100 - used)
-          : Math.round(((Number(item.amount) || 0) / safeTotal) * 100);
-      used += percent;
-      return {
-        label: item.label || `Pos ${idx + 1}`,
-        percent,
-        description: "Rencana alokasi dana proyek.",
-      };
-    });
-  }, [rabItems, totalFundingTarget]);
+  const computedAllocation = useMemo(
+    () => computeAllocations(rabItems),
+    [rabItems]
+  );
 
   const ganttRoadmap = useMemo(
     () =>
@@ -180,9 +415,15 @@ export default function CampaignStudio({
       setErrorMsg("Cerita & rencana solusi minimal 30 karakter.");
       return;
     }
-    if (step === 4 && totalFundingTarget < 1000000) {
-      setErrorMsg("Total anggaran RAB minimal Rp 1.000.000.");
-      return;
+    if (step === 4) {
+      if (rabItems.some((item) => !item.label.trim())) {
+        setErrorMsg("Lengkapi nama semua pos anggaran RAB.");
+        return;
+      }
+      if (totalFundingTarget < 1000000) {
+        setErrorMsg("Total anggaran RAB minimal Rp 1.000.000.");
+        return;
+      }
     }
     setStep((s) => Math.min(TOTAL_STEPS, s + 1));
   }
@@ -199,7 +440,11 @@ export default function CampaignStudio({
     const metaPayload = {
       subCategory: activeSubCat.key,
       subCategoryLabel: activeSubCat.label,
-      allocation: computedAllocation,
+      allocation: computedAllocation.map(({ label, percent, description }) => ({
+        label,
+        percent,
+        description,
+      })),
       roadmap: roadmapItems.map((item) => ({
         title: item.title.trim(),
         startMonth: Number(item.startMonth) || 1,
@@ -238,7 +483,7 @@ export default function CampaignStudio({
   return (
     <div className="grid min-h-screen bg-white lg:grid-cols-12">
       {/* LEFT: Calm Live Preview Canvas */}
-      <div className="flex flex-col justify-between border-b border-neutral-200/80 bg-[#FAF8F5] px-6 py-8 sm:px-12 lg:col-span-5 lg:border-b-0 lg:border-r lg:px-14 lg:py-10">
+      <div className="flex min-w-0 flex-col justify-between border-b border-neutral-200/80 bg-[#FAF8F5] px-6 py-8 sm:px-12 lg:col-span-5 lg:border-b-0 lg:border-r lg:px-10 xl:px-14 lg:py-10">
         <div className="flex items-center justify-between">
           <Link href="/" className="inline-block transition-opacity hover:opacity-80">
             <img
@@ -256,7 +501,7 @@ export default function CampaignStudio({
           </Link>
         </div>
 
-        <div className="mx-auto my-auto w-full max-w-md py-8">
+        <div className="mx-auto my-auto w-full max-w-md min-w-0 py-8">
           <p className="text-xs font-semibold text-neutral-500">
             Pratinjau Langsung
           </p>
@@ -354,7 +599,7 @@ export default function CampaignStudio({
                   </p>
                 </div>
 
-                <BudgetDonutChart
+                <StudioBudgetChart
                   allocation={computedAllocation}
                   totalTarget={totalFundingTarget}
                 />
@@ -388,7 +633,7 @@ export default function CampaignStudio({
       </div>
 
       {/* RIGHT: Clean Focused Step Input */}
-      <div className="flex items-center justify-center px-6 py-10 sm:px-12 lg:col-span-7 lg:px-16">
+      <div className="flex min-w-0 items-center justify-center px-6 py-10 sm:px-12 lg:col-span-7 lg:px-14 xl:px-16">
         <form onSubmit={handlePublish} className="w-full max-w-xl">
           <div className="flex items-center justify-between text-sm font-semibold text-neutral-500">
             <span>
@@ -631,116 +876,280 @@ export default function CampaignStudio({
 
                 {/* STEP 4: Target Suara & RAB */}
                 {step === 4 && (
-                  <>
+                  <div className="space-y-4">
                     <div>
                       <h1 className="font-display text-2xl font-extrabold text-neutral-950 sm:text-3xl">
                         Target suara &amp; rincian anggaran
                       </h1>
-                      <p className="mt-2 text-sm text-neutral-600">
-                        Target dana dihitung otomatis dari pos anggaran di bawah.
+                      <p className="mt-1 text-xs text-neutral-600 sm:text-sm">
+                        Atur batas dukungan petisi dan pos biaya proyek Anda.
                       </p>
                     </div>
 
-                    <div>
-                      <div className="flex items-center justify-between text-sm font-semibold">
-                        <span className="text-neutral-700">
-                          Target Suara Petisi
-                        </span>
-                        <span className="font-display text-lg font-extrabold text-blue-700">
-                          {signatureTarget} suara
-                        </span>
+                    {/* Target Suara Petisi */}
+                    <div className="rounded-xl bg-blue-50/45 px-3.5 py-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <label
+                            htmlFor="buat_signature_target"
+                            className="block text-sm font-bold text-neutral-950"
+                          >
+                            Target Suara Petisi
+                          </label>
+                          <p className="text-[11px] text-neutral-500">
+                            Batas dukungan sebelum urun dana dibuka
+                          </p>
+                        </div>
+
+                        <div className="inline-flex items-center rounded-lg border border-blue-200/80 bg-white p-0.5">
+                          <button
+                            type="button"
+                            aria-label="Kurangi 5 suara"
+                            onClick={() =>
+                              setSignatureTarget((prev) =>
+                                Math.max(MIN_SIGNATURE_TARGET, prev - 5)
+                              )
+                            }
+                            disabled={signatureTarget <= MIN_SIGNATURE_TARGET}
+                            className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-neutral-600 transition-colors hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-35"
+                          >
+                            <Minus className="h-3 w-3" />
+                          </button>
+                          <div className="flex items-baseline gap-1 px-1.5">
+                            <input
+                              id="buat_signature_target"
+                              type="number"
+                              min={MIN_SIGNATURE_TARGET}
+                              max={MAX_SIGNATURE_TARGET}
+                              value={signatureTarget}
+                              onChange={(e) => {
+                                const parsed = Number.parseInt(
+                                  e.target.value,
+                                  10
+                                );
+                                if (Number.isFinite(parsed)) {
+                                  setSignatureTarget(
+                                    Math.min(
+                                      MAX_SIGNATURE_TARGET,
+                                      Math.max(0, parsed)
+                                    )
+                                  );
+                                } else {
+                                  setSignatureTarget(0);
+                                }
+                              }}
+                              onBlur={() =>
+                                setSignatureTarget((prev) =>
+                                  Math.min(
+                                    MAX_SIGNATURE_TARGET,
+                                    Math.max(
+                                      MIN_SIGNATURE_TARGET,
+                                      prev || MIN_SIGNATURE_TARGET
+                                    )
+                                  )
+                                )
+                              }
+                              className="w-10 bg-transparent text-center font-display text-sm font-extrabold tabular-nums text-blue-700 outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                            />
+                            <span className="text-[11px] font-semibold text-blue-700">
+                              suara
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            aria-label="Tambah 5 suara"
+                            onClick={() =>
+                              setSignatureTarget((prev) =>
+                                Math.min(MAX_SIGNATURE_TARGET, prev + 5)
+                              )
+                            }
+                            disabled={signatureTarget >= MAX_SIGNATURE_TARGET}
+                            className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-neutral-600 transition-colors hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-35"
+                          >
+                            <Plus className="h-3 w-3" />
+                          </button>
+                        </div>
                       </div>
+
                       <Slider.Root
-                        min={10}
-                        max={500}
+                        min={MIN_SIGNATURE_TARGET}
+                        max={MAX_SIGNATURE_TARGET}
                         step={5}
-                        value={[signatureTarget]}
-                        onValueChange={(v) => setSignatureTarget(v[0] || 50)}
-                        className="relative mt-4 flex h-5 w-full touch-none select-none items-center"
+                        value={[
+                          Math.min(
+                            MAX_SIGNATURE_TARGET,
+                            Math.max(MIN_SIGNATURE_TARGET, signatureTarget)
+                          ),
+                        ]}
+                        onValueChange={(v) =>
+                          setSignatureTarget(v[0] ?? MIN_SIGNATURE_TARGET)
+                        }
+                        className="relative mt-2.5 flex h-4 w-full touch-none select-none items-center"
                       >
-                        <Slider.Track className="relative h-2 grow overflow-hidden rounded-full bg-neutral-100">
+                        <Slider.Track className="relative h-1.5 grow overflow-hidden rounded-full bg-blue-100">
                           <Slider.Range className="absolute h-full rounded-full bg-blue-600" />
                         </Slider.Track>
                         <Slider.Thumb
                           aria-label="Target suara petisi"
-                          className="block h-5 w-5 cursor-pointer rounded-full border-2 border-blue-600 bg-white shadow-md outline-none"
+                          className="block h-4 w-4 cursor-pointer rounded-full border-2 border-blue-600 bg-white shadow-sm outline-none focus:ring-2 focus:ring-blue-500/30"
                         />
                       </Slider.Root>
                     </div>
 
+                    {/* Pos Anggaran (RAB) */}
                     <div className="space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-semibold text-neutral-700">
-                          Pos Anggaran (RAB)
-                        </span>
-                        {rabItems.length < 5 && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setRabItems((prev) => [
-                                ...prev,
-                                { label: "Pos Tambahan", amount: 2500000 },
-                              ])
-                            }
-                            className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-orange-600 hover:underline"
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <span className="block text-sm font-bold text-neutral-950">
+                            Pos Anggaran (RAB)
+                          </span>
+                          <p
+                            className={`text-[11px] ${
+                              totalFundingTarget < 1000000
+                                ? "font-medium text-red-600"
+                                : "text-neutral-500"
+                            }`}
                           >
-                            <Plus className="h-3.5 w-3.5" />
-                            Tambah pos
-                          </button>
+                            {totalFundingTarget < 1000000
+                              ? "Minimal total anggaran Rp 1.000.000"
+                              : "Target dana dihitung otomatis"}
+                          </p>
+                        </div>
+
+                        <div className="text-right">
+                          <span className="block text-[10px] font-medium uppercase tracking-wide text-neutral-400">
+                            Total Dana
+                          </span>
+                          <span
+                            className={`font-display text-base font-extrabold tabular-nums sm:text-lg ${
+                              totalFundingTarget < 1000000
+                                ? "text-red-600"
+                                : "text-orange-600"
+                            }`}
+                          >
+                            {formatRupiah(totalFundingTarget)}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Compact proportion bar */}
+                      <div className="flex h-1.5 w-full gap-0.5 overflow-hidden rounded-full bg-neutral-200/70">
+                        {computedAllocation.map((alloc, idx) =>
+                          alloc.percent > 0 ? (
+                            <div
+                              key={alloc.id || idx}
+                              style={{
+                                width: `${alloc.percent}%`,
+                                backgroundColor:
+                                  BUDGET_COLORS[idx % BUDGET_COLORS.length],
+                              }}
+                              className="h-full transition-all duration-200"
+                              title={`${alloc.label}: ${alloc.percent}%`}
+                            />
+                          ) : null
                         )}
                       </div>
 
-                      {rabItems.map((item, idx) => (
-                        <div key={idx} className="flex items-center gap-2.5">
-                          <input
-                            type="text"
-                            value={item.label}
-                            onChange={(e) =>
-                              setRabItems((prev) =>
-                                prev.map((r, i) =>
-                                  i === idx
-                                    ? { ...r, label: e.target.value }
-                                    : r
-                                )
-                              )
-                            }
-                            placeholder="Nama pos biaya"
-                            className="min-w-0 flex-1 rounded-xl border border-neutral-200 px-3.5 py-2.5 text-sm text-neutral-950 outline-none focus:border-neutral-950"
-                          />
-                          <input
-                            type="number"
-                            min={100000}
-                            step={100000}
-                            value={item.amount}
-                            onChange={(e) =>
-                              setRabItems((prev) =>
-                                prev.map((r, i) =>
-                                  i === idx
-                                    ? { ...r, amount: e.target.value }
-                                    : r
-                                )
-                              )
-                            }
-                            className="w-36 rounded-xl border border-neutral-200 px-3 py-2.5 text-sm font-bold text-orange-600 outline-none focus:border-neutral-950"
-                          />
-                          {rabItems.length > 2 && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setRabItems((prev) =>
-                                  prev.filter((_, i) => i !== idx)
-                                )
-                              }
-                              aria-label="Hapus pos"
-                              className="cursor-pointer rounded-lg p-2 text-neutral-400 hover:bg-red-50 hover:text-red-600"
+                      {/* Compact RAB Item Rows */}
+                      <div className="space-y-1.5">
+                        {rabItems.map((item, idx) => {
+                          const color =
+                            BUDGET_COLORS[idx % BUDGET_COLORS.length];
+                          const share = computedAllocation[idx]?.percent ?? 0;
+                          const canRemove = rabItems.length > 2;
+
+                          return (
+                            <div
+                              key={item.id}
+                              className="flex flex-col gap-1.5 rounded-xl border border-neutral-200/90 bg-white px-2.5 py-2 transition-colors focus-within:border-neutral-950 sm:flex-row sm:items-center sm:gap-2"
                             >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          )}
-                        </div>
-                      ))}
+                              <div className="flex min-w-0 flex-1 items-center gap-2">
+                                <span
+                                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                                  style={{ backgroundColor: color }}
+                                />
+                                <input
+                                  type="text"
+                                  value={item.label}
+                                  onChange={(e) =>
+                                    setRabItems((prev) =>
+                                      prev.map((r) =>
+                                        r.id === item.id
+                                          ? { ...r, label: e.target.value }
+                                          : r
+                                      )
+                                    )
+                                  }
+                                  placeholder="Nama pos biaya, mis. Pengadaan alat"
+                                  aria-label={`Nama pos anggaran ${idx + 1}`}
+                                  className="min-w-0 flex-1 bg-transparent text-sm font-medium text-neutral-950 outline-none placeholder:text-neutral-400"
+                                />
+                              </div>
+
+                              <div className="flex items-center gap-1.5 sm:shrink-0">
+                                <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
+                                  <RupiahInput
+                                    value={item.amount}
+                                    ariaLabel={`Nominal pos anggaran ${idx + 1}`}
+                                    onChange={(nextAmount) =>
+                                      setRabItems((prev) =>
+                                        prev.map((r) =>
+                                          r.id === item.id
+                                            ? { ...r, amount: nextAmount }
+                                            : r
+                                        )
+                                      )
+                                    }
+                                  />
+                                </div>
+
+                                <span className="w-10 shrink-0 rounded-md bg-neutral-100 py-1 text-center text-[11px] font-bold tabular-nums text-neutral-700">
+                                  {share}%
+                                </span>
+
+                                <button
+                                  type="button"
+                                  disabled={!canRemove}
+                                  onClick={() =>
+                                    setRabItems((prev) =>
+                                      prev.filter((r) => r.id !== item.id)
+                                    )
+                                  }
+                                  aria-label="Hapus pos"
+                                  title={
+                                    canRemove
+                                      ? "Hapus pos"
+                                      : "Minimal 2 pos anggaran"
+                                  }
+                                  className="cursor-pointer rounded-lg p-1 text-neutral-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-neutral-400"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {rabItems.length < MAX_RAB_ITEMS && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const newId = `rab-${nextRabIdRef.current}`;
+                            nextRabIdRef.current += 1;
+                            setRabItems((prev) => [
+                              ...prev,
+                              { id: newId, label: "", amount: 1000000 },
+                            ]);
+                          }}
+                          className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-neutral-300 bg-white/80 px-3 py-2 text-xs font-semibold text-orange-600 transition-colors hover:border-orange-400 hover:bg-orange-50/40"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          Tambah pos
+                        </button>
+                      )}
                     </div>
-                  </>
+                  </div>
                 )}
 
                 {/* STEP 5: Linimasa & Publikasikan */}
