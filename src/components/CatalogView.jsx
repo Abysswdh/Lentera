@@ -256,8 +256,6 @@ function SpotlightSection({ mode, spotlightCampaign, recommendedCampaigns }) {
 
 export default function CatalogView({
   mode = "petisi",
-  title,
-  subtitle,
   campaigns,
   spotlightCampaign = null,
   recommendedCampaigns = [],
@@ -267,33 +265,12 @@ export default function CatalogView({
   activeStatus = "all",
   sortOptions = [],
   activeSort = "",
-  actionSlot = null,
   bottomCta = null,
 }) {
   const showSpotlight = Boolean(spotlightCampaign);
 
   return (
     <div>
-      {/* Compact Purposeful Page Header (no vanity metrics) */}
-      <section className="border-b border-neutral-200/80 bg-white">
-        <div className="mx-auto max-w-7xl px-6 py-7 sm:px-10 lg:px-14">
-          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-            <div>
-              <h1 className="font-display text-2xl font-extrabold tracking-tight text-neutral-950 sm:text-3xl">
-                {title}
-              </h1>
-              <p className="mt-1 max-w-2xl text-sm text-neutral-600">
-                {subtitle}
-              </p>
-            </div>
-
-            {actionSlot && (
-              <div className="flex shrink-0 items-center">{actionSlot}</div>
-            )}
-          </div>
-        </div>
-      </section>
-
       {/* Curated Spotlight & Recommendations */}
       {showSpotlight && (
         <SpotlightSection

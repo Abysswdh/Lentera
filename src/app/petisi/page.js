@@ -49,8 +49,6 @@ export default async function PetisiPage({ searchParams }) {
   return (
     <CatalogView
       mode="petisi"
-      title="Petisi Inovasi"
-      subtitle="Suarakan dukungan Anda untuk memvalidasi urgensi gagasan sebelum tahap urun dana dibuka."
       campaigns={allPetitions}
       spotlightCampaign={spotlightCampaign}
       recommendedCampaigns={recommendedCampaigns}
@@ -58,10 +56,6 @@ export default async function PetisiPage({ searchParams }) {
       activeQuery={q}
       sortOptions={SORT_OPTIONS}
       activeSort={sort}
-      actionSlot={createModalButton(
-        "Mulai Petisi",
-        "rounded-lg bg-orange-500 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-orange-600"
-      )}
       bottomCta={
         <div className="relative overflow-hidden rounded-xl bg-neutral-950 p-8 text-white sm:p-10">
           <img

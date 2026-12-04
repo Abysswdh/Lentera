@@ -48,8 +48,6 @@ export default async function UrunDanaPage({ searchParams }) {
   return (
     <CatalogView
       mode="urun_dana"
-      title="Urun Dana Inovasi"
-      subtitle="Dukung pendanaan proyek-proyek tervalidasi petisi yang siap diwujudkan bersama komunitas."
       campaigns={allFundingProjects}
       spotlightCampaign={spotlightCampaign}
       recommendedCampaigns={recommendedCampaigns}
@@ -59,15 +57,6 @@ export default async function UrunDanaPage({ searchParams }) {
       activeStatus={status}
       sortOptions={SORT_OPTIONS}
       activeSort={sort}
-      actionSlot={
-        <Link
-          href="/petisi"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-800 transition-colors hover:border-neutral-950"
-        >
-          Lihat Petisi Aktif
-          <ArrowRight className="h-4 w-4" />
-        </Link>
-      }
       bottomCta={
         <div className="relative overflow-hidden rounded-xl bg-neutral-950 p-8 text-white sm:p-10">
           <img
