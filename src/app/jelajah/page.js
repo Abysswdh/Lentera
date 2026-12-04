@@ -1,23 +1,39 @@
-import { redirect } from "next/navigation";
+import MemberHome from "@/components/MemberHome";
+import {
+  getCampaigns,
+  getCurrentUser,
+  getPlatformStats,
+  getUserActivity,
+} from "@/lib/campaigns";
 
-export default async function JelajahRedirectPage({ searchParams }) {
-  const resolved = await searchParams;
-  const stage = resolved?.stage || "";
-  const params = new URLSearchParams();
+export const dynamic = "force-dynamic";
 
-  if (resolved?.category && resolved.category !== "all") {
-    params.set("category", resolved.category);
+export default async function JelajahPage() {
+  const [{ user, profile }, { campaigns }, stats] = await Promise.all([
+    getCurrentUser(),
+    getCampaigns(),
+    getPlatformStats(),
+  ]);
+
+  if (user) {
+    const activity = await getUserActivity(user.id);
+    const displayName =
+      profile?.full_name ||
+      user.user_metadata?.full_name ||
+      user.user_metadata?.name ||
+      user.email?.split("@")[0] ||
+      "Kontributor";
+
+    return (
+      <MemberHome
+        isLoggedIn
+        displayName={displayName}
+        campaigns={campaigns}
+        activity={activity}
+        stats={stats}
+      />
+    );
   }
-  if (resolved?.q) {
-    params.set("q", resolved.q);
-  }
 
-  const target =
-    stage === "urun_dana" || stage === "terdanai" ? "/urun-dana" : "/petisi";
-  if (stage === "terdanai") {
-    params.set("status", "terdanai");
-  }
-
-  const qs = params.toString();
-  redirect(qs ? `${target}?${qs}` : target);
+  return <MemberHome campaigns={campaigns} stats={stats} />;
 }

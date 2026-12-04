@@ -1,7 +1,7 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { ChevronDown, LogOut, Settings, User } from "lucide-react";
 import AuthModal from "@/components/AuthModal";
@@ -13,15 +13,35 @@ export default function AuthButton({
   inverted = false,
   mobile = false,
   onNavigate,
+  onSignedOut,
 }) {
-  const router = useRouter();
+  const [signingOut, setSigningOut] = useState(false);
 
   async function handleLogout() {
-    const supabase = createClient();
-    if (!supabase) return;
-    await supabase.auth.signOut();
+    if (signingOut) return;
+    setSigningOut(true);
+
+    try {
+      const supabase = createClient();
+      if (supabase) {
+        await supabase.auth.signOut({ scope: "local" });
+      }
+    } catch {
+      // Abaikan error klien agar pembersihan sesi server tetap berjalan
+    }
+
+    try {
+      await fetch("/auth/signout", {
+        method: "POST",
+        credentials: "same-origin",
+      });
+    } catch {
+      // Tetap muat ulang halaman beranda untuk sinkronisasi sesi terbaru
+    }
+
+    onSignedOut?.();
     onNavigate?.();
-    router.refresh();
+    window.location.assign("/");
   }
 
   if (!ready) {
@@ -98,11 +118,12 @@ export default function AuthButton({
         </Link>
         <button
           type="button"
+          disabled={signingOut}
           onClick={handleLogout}
-          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50"
+          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60"
         >
           <LogOut className="h-4 w-4" />
-          Keluar
+          {signingOut ? "Keluar..." : "Keluar"}
         </button>
       </div>
     );
@@ -174,11 +195,15 @@ export default function AuthButton({
           <DropdownMenu.Separator className="my-1 h-px bg-neutral-100" />
 
           <DropdownMenu.Item
-            onSelect={handleLogout}
-            className="flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-red-600 outline-none transition-colors hover:bg-red-50"
+            disabled={signingOut}
+            onSelect={(event) => {
+              event.preventDefault();
+              handleLogout();
+            }}
+            className="flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-red-600 outline-none transition-colors hover:bg-red-50 disabled:opacity-60"
           >
             <LogOut className="h-4 w-4" />
-            Keluar
+            {signingOut ? "Keluar..." : "Keluar"}
           </DropdownMenu.Item>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>

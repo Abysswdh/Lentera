@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { MapPin } from "lucide-react";
+import CreatorAvatar from "@/components/CreatorAvatar";
 import {
   CATEGORY_META,
   STAGE_META,
@@ -65,20 +66,30 @@ export default function CampaignCard({ campaign }) {
               <span className="text-blue-700">
                 {campaign.signature_count} / {campaign.signature_target} suara
               </span>
-              <span className="text-neutral-500">{percent}% tervalidasi</span>
+              <span className="text-neutral-500">
+                {Math.max(0, (campaign.signature_target || 0) - (campaign.signature_count || 0)) === 0
+                  ? "Siap Urun Dana"
+                  : `Sisa ${Math.max(0, (campaign.signature_target || 0) - (campaign.signature_count || 0))} suara`}
+              </span>
             </div>
           ) : (
             <div className="flex items-center justify-between text-xs font-bold">
               <span className="text-orange-600">
                 {formatRupiah(campaign.funding_raised)}
               </span>
-              <span className="text-neutral-500">{percent}% tercapai</span>
+              <span className="text-neutral-500">
+                {percent}% &bull; {campaign.backer_count || 0} pendukung
+              </span>
             </div>
           )}
 
-          <p className="mt-1.5 text-xs text-neutral-500">
-            oleh <span className="font-medium text-neutral-800">{campaign.creator_name}</span>
-          </p>
+          <div className="mt-2.5">
+            <CreatorAvatar
+              name={campaign.creator_name}
+              avatarUrl={campaign.profiles?.avatar_url}
+              size="xs"
+            />
+          </div>
         </div>
       </div>
     </Link>

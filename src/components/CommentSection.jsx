@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2, MessageSquare } from "lucide-react";
@@ -25,11 +25,25 @@ export default function CommentSection({
   slug,
   comments,
   isLoggedIn,
+  embedded = false,
 }) {
   const router = useRouter();
   const [content, setContent] = useState("");
+  const [sortOrder, setSortOrder] = useState("latest");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+
+  const sortedComments = useMemo(() => {
+    const list = [...comments];
+    if (sortOrder === "oldest") {
+      return list.sort(
+        (a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0)
+      );
+    }
+    return list.sort(
+      (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)
+    );
+  }, [comments, sortOrder]);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -49,12 +63,44 @@ export default function CommentSection({
   }
 
   return (
-    <section className="mt-12 border-t border-neutral-100 pt-8">
-      <div className="flex items-center gap-2">
-        <MessageSquare className="h-5 w-5 text-orange-500" />
-        <h2 className="font-display text-xl font-bold text-neutral-950">
-          Diskusi Publik ({comments.length})
-        </h2>
+    <section
+      className={embedded ? "" : "mt-12 border-t border-neutral-100 pt-8"}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <MessageSquare className="h-5 w-5 text-orange-500" />
+          <h2 className="font-display text-xl font-bold text-neutral-950">
+            Diskusi Publik ({comments.length})
+          </h2>
+        </div>
+
+        {comments.length > 1 && (
+          <div className="flex items-center gap-3 text-xs">
+            <span className="text-neutral-500">Urutkan:</span>
+            <button
+              type="button"
+              onClick={() => setSortOrder("latest")}
+              className={`cursor-pointer font-semibold ${
+                sortOrder === "latest"
+                  ? "text-orange-600 underline underline-offset-4"
+                  : "text-neutral-600 hover:text-neutral-950"
+              }`}
+            >
+              Terbaru
+            </button>
+            <button
+              type="button"
+              onClick={() => setSortOrder("oldest")}
+              className={`cursor-pointer font-semibold ${
+                sortOrder === "oldest"
+                  ? "text-orange-600 underline underline-offset-4"
+                  : "text-neutral-600 hover:text-neutral-950"
+              }`}
+            >
+              Terlama
+            </button>
+          </div>
+        )}
       </div>
 
       {isLoggedIn ? (
@@ -75,7 +121,7 @@ export default function CommentSection({
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-lg bg-neutral-950 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-orange-500 disabled:opacity-60"
+            className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-neutral-950 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-orange-500 disabled:opacity-60"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
             Kirim Komentar
@@ -94,12 +140,12 @@ export default function CommentSection({
       )}
 
       <div className="mt-6 space-y-4">
-        {comments.length === 0 ? (
+        {sortedComments.length === 0 ? (
           <p className="text-sm text-neutral-500">
             Belum ada komentar. Jadilah yang pertama memberi tanggapan.
           </p>
         ) : (
-          comments.map((comment) => (
+          sortedComments.map((comment) => (
             <div
               key={comment.id}
               className="rounded-xl border border-neutral-200/80 bg-white p-4"

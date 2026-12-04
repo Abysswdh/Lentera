@@ -30,6 +30,14 @@ export default function Footer() {
               </li>
               <li>
                 <Link
+                  href="/jelajah"
+                  className="transition-colors hover:text-white"
+                >
+                  Jelajah
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/petisi"
                   className="transition-colors hover:text-white"
                 >
@@ -88,9 +96,8 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-neutral-800 pt-6 text-xs text-neutral-200 sm:flex-row">
+        <div className="mt-10 border-t border-neutral-800 pt-6 text-xs text-neutral-200">
           <p>&copy; 2026 Lentera. Seluruh hak cipta dilindungi.</p>
-          <p>Menyalakan Terang untuk Inovasi Indonesia.</p>
         </div>
       </div>
     </footer>

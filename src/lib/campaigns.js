@@ -9,7 +9,7 @@ export async function getCampaigns({ stage, category, query } = {}) {
     const supabase = await createClient();
     let request = supabase
       .from("campaigns")
-      .select("*")
+      .select("*, profiles(avatar_url)")
       .order("created_at", { ascending: false });
 
     if (stage && stage !== "all") {
@@ -46,7 +46,7 @@ export async function getCampaignBySlug(slug) {
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("campaigns")
-      .select("*")
+      .select("*, profiles(avatar_url)")
       .eq("slug", slug)
       .single();
 
@@ -195,5 +195,97 @@ export async function getUserActivity(userId) {
     };
   } catch {
     return { createdCampaigns: [], signedCampaigns: [], pledges: [] };
+  }
+}
+
+export async function getCampaignSupporters(campaignId) {
+  if (!isSupabaseConfigured() || !campaignId) {
+    return { signatures: [], pledges: [] };
+  }
+
+  try {
+    const supabase = await createClient();
+    const [signaturesRes, pledgesRes] = await Promise.all([
+      supabase
+        .from("signatures")
+        .select("id, reason, created_at, profiles(full_name, avatar_url)")
+        .eq("campaign_id", campaignId)
+        .order("created_at", { ascending: false })
+        .limit(12),
+      supabase
+        .from("pledges")
+        .select(
+          "id, amount, tier_name, message, created_at, profiles(full_name, avatar_url)"
+        )
+        .eq("campaign_id", campaignId)
+        .order("created_at", { ascending: false })
+        .limit(12),
+    ]);
+
+    return {
+      signatures: signaturesRes.data || [],
+      pledges: pledgesRes.data || [],
+    };
+  } catch {
+    return { signatures: [], pledges: [] };
+  }
+}
+
+export async function getCreatorInfo(creatorId, creatorName) {
+  if (!isSupabaseConfigured() || !creatorId) {
+    return { profile: null, campaignCount: 1 };
+  }
+
+  try {
+    const supabase = await createClient();
+    const [profileRes, countRes] = await Promise.all([
+      supabase
+        .from("profiles")
+        .select("id, full_name, avatar_url, bio, created_at")
+        .eq("id", creatorId)
+        .maybeSingle(),
+      supabase
+        .from("campaigns")
+        .select("id", { count: "exact", head: true })
+        .eq("creator_id", creatorId),
+    ]);
+
+    return {
+      profile: profileRes.data || null,
+      campaignCount: countRes.count || 1,
+    };
+  } catch {
+    return { profile: null, campaignCount: 1 };
+  }
+}
+
+export async function getRelatedCampaigns({ slug, stage, limit = 3 }) {
+  if (!isSupabaseConfigured()) {
+    return [];
+  }
+
+  try {
+    const supabase = await createClient();
+    let request = supabase
+      .from("campaigns")
+      .select("*, profiles(avatar_url)")
+      .neq("slug", slug)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+
+    if (stage === "petisi") {
+      request = request.eq("stage", "petisi");
+    } else {
+      request = request.in("stage", ["urun_dana", "terdanai"]);
+    }
+
+    const { data, error } = await request;
+    if (error) {
+      return [];
+    }
+
+    return data || [];
+  } catch {
+    return [];
   }
 }

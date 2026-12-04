@@ -1,16 +1,23 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, MapPin, User } from "lucide-react";
+import { MapPin } from "lucide-react";
 import CampaignActions from "@/components/CampaignActions";
-import CommentSection from "@/components/CommentSection";
-import { FadeIn } from "@/components/Motion";
+import CampaignCard from "@/components/CampaignCard";
+import CampaignDetailTabs from "@/components/CampaignDetailTabs";
+import CreatorAvatar from "@/components/CreatorAvatar";
+import RewardTiersSection from "@/components/RewardTiersSection";
+import { FadeIn, StaggerGrid, StaggerItem } from "@/components/Motion";
+import { getCampaignDetails } from "@/lib/campaign-details";
 import {
   getCampaignBySlug,
   getCampaignComments,
+  getCampaignSupporters,
+  getCreatorInfo,
   getCurrentUser,
+  getRelatedCampaigns,
   hasUserSignedCampaign,
 } from "@/lib/campaigns";
-import { CATEGORY_META, STAGE_META } from "@/lib/format";
+import { CATEGORY_META } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -25,31 +32,62 @@ export default async function CampaignDetailPage({ params }) {
     notFound();
   }
 
-  const [comments, hasSigned] = await Promise.all([
-    getCampaignComments(campaign.id),
-    user ? hasUserSignedCampaign(campaign.id, user.id) : Promise.resolve(false),
-  ]);
+  const [comments, hasSigned, supporters, creatorInfo, relatedCampaigns] =
+    await Promise.all([
+      getCampaignComments(campaign.id),
+      user ? hasUserSignedCampaign(campaign.id, user.id) : Promise.resolve(false),
+      getCampaignSupporters(campaign.id),
+      getCreatorInfo(campaign.creator_id, campaign.creator_name),
+      getRelatedCampaigns({
+        slug: campaign.slug,
+        stage: campaign.stage,
+        limit: 3,
+      }),
+    ]);
 
-  const stageMeta = STAGE_META[campaign.stage] || STAGE_META.petisi;
+  const details = getCampaignDetails(campaign, creatorInfo?.profile);
   const categoryMeta = CATEGORY_META[campaign.category] || CATEGORY_META.ekonomi;
   const isPetition = campaign.stage === "petisi";
   const backHref = isPetition ? "/petisi" : "/urun-dana";
-  const backLabel = isPetition
-    ? "Kembali ke Petisi"
-    : "Kembali ke Urun Dana";
 
   return (
-    <div className="mx-auto max-w-7xl px-6 py-10 sm:px-10 lg:px-14">
-      <Link
-        href={backHref}
-        className="inline-flex items-center gap-2 text-sm font-semibold text-neutral-600 transition-colors hover:text-orange-600"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {backLabel}
-      </Link>
+    <div
+      data-nav-section={backHref}
+      className="mx-auto max-w-7xl px-6 py-10 sm:px-10 lg:px-14"
+    >
+      {/* Top Campaign Header */}
+      <FadeIn immediate y={12}>
+        <p className="text-xs font-semibold text-neutral-600">
+          {categoryMeta.label}
+        </p>
 
-      <div className="mt-6 grid gap-10 lg:grid-cols-12">
-        {/* Main Content */}
+        <h1 className="mt-2.5 max-w-4xl font-display text-3xl font-extrabold leading-tight tracking-tight text-neutral-950 sm:text-4xl">
+          {campaign.title}
+        </h1>
+
+        <p className="mt-3 max-w-3xl text-base leading-relaxed text-neutral-600 sm:text-lg">
+          {campaign.summary}
+        </p>
+
+        <div className="mt-4 flex flex-wrap items-center gap-5 text-sm text-neutral-600">
+          <CreatorAvatar
+            name={campaign.creator_name}
+            avatarUrl={
+              creatorInfo?.profile?.avatar_url || campaign.profiles?.avatar_url
+            }
+            verified
+            size="sm"
+          />
+          <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm">
+            <MapPin className="h-4 w-4 text-orange-500" />
+            {campaign.location}
+          </span>
+        </div>
+      </FadeIn>
+
+      {/* 12-Column Detail Body */}
+      <div className="mt-8 grid gap-10 lg:grid-cols-12">
+        {/* Main Column */}
         <FadeIn immediate y={14} className="lg:col-span-8">
           <div className="overflow-hidden rounded-xl border border-neutral-200/80 bg-neutral-100">
             <img
@@ -62,57 +100,36 @@ export default async function CampaignDetailPage({ params }) {
             />
           </div>
 
-          <p className="mt-6 text-xs font-semibold text-neutral-600">
-            <span
-              className={
-                isPetition
-                  ? "text-blue-700"
-                  : campaign.stage === "terdanai"
-                  ? "text-green-700"
-                  : "text-orange-600"
-              }
-            >
-              {stageMeta.label}
-            </span>
-            <span className="mx-2 text-neutral-300">&bull;</span>
-            <span>{categoryMeta.label}</span>
-          </p>
-
-          <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight tracking-tight text-neutral-950 sm:text-4xl">
-            {campaign.title}
-          </h1>
-
-          <div className="mt-4 flex flex-wrap items-center gap-5 text-sm text-neutral-500">
-            <span className="inline-flex items-center gap-1.5">
-              <User className="h-4 w-4 text-orange-500" />
-              {campaign.creator_name}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <MapPin className="h-4 w-4 text-orange-500" />
-              {campaign.location}
-            </span>
-          </div>
-
-          <p className="mt-6 rounded-xl border border-orange-200/70 bg-orange-50/40 p-5 text-base font-medium leading-relaxed text-neutral-800">
-            {campaign.summary}
-          </p>
-
-          <div className="mt-8 space-y-4 text-base leading-relaxed text-neutral-700">
-            <h2 className="font-display text-xl font-bold text-neutral-950">
-              Latar Belakang &amp; Solusi
-            </h2>
-            {String(campaign.story || "")
-              .split("\n\n")
-              .map((paragraph, idx) => (
-                <p key={idx}>{paragraph}</p>
+          {/* 3-Column Impact Highlights Strip */}
+          {details.highlights.length > 0 && (
+            <div className="mt-5 grid gap-4 rounded-xl border border-neutral-200/80 bg-neutral-50/40 p-5 sm:grid-cols-3">
+              {details.highlights.map((item) => (
+                <div key={item.label}>
+                  <p className="font-display text-lg font-extrabold text-neutral-950 sm:text-xl">
+                    {item.value}
+                  </p>
+                  <p className="mt-0.5 text-xs text-neutral-500">{item.label}</p>
+                </div>
               ))}
-          </div>
+            </div>
+          )}
 
-          <CommentSection
-            campaignId={campaign.id}
-            slug={campaign.slug}
+          {/* Radix Tabs: Cerita, Alokasi & Linimasa, FAQ, Kabar & Dukungan, Diskusi */}
+          <CampaignDetailTabs
+            campaign={campaign}
+            details={details}
+            creatorInfo={creatorInfo}
+            supporters={supporters}
             comments={comments}
             isLoggedIn={Boolean(user)}
+          />
+
+          {/* Full Reward Tiers Grid */}
+          <RewardTiersSection
+            rewardTiers={campaign.reward_tiers}
+            stage={campaign.stage}
+            isLoggedIn={Boolean(user)}
+            slug={campaign.slug}
           />
         </FadeIn>
 
@@ -125,6 +142,38 @@ export default async function CampaignDetailPage({ params }) {
           />
         </FadeIn>
       </div>
+
+      {/* Related Campaigns */}
+      {relatedCampaigns.length > 0 && (
+        <section className="mt-16 border-t border-neutral-100 pt-12">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <h2 className="font-display text-2xl font-extrabold tracking-tight text-neutral-950">
+                {isPetition ? "Petisi Lainnya" : "Urun Dana Lainnya"}
+              </h2>
+              <p className="mt-1 text-sm text-neutral-600">
+                {isPetition
+                  ? "Berikan suara Anda untuk inovasi lain yang menanti validasi komunitas."
+                  : "Jelajahi proyek tervalidasi lain yang siap didukung bersama."}
+              </p>
+            </div>
+            <Link
+              href={backHref}
+              className="text-sm font-semibold text-orange-600 hover:underline"
+            >
+              Lihat semua
+            </Link>
+          </div>
+
+          <StaggerGrid className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {relatedCampaigns.map((item) => (
+              <StaggerItem key={item.slug}>
+                <CampaignCard campaign={item} />
+              </StaggerItem>
+            ))}
+          </StaggerGrid>
+        </section>
+      )}
     </div>
   );
 }

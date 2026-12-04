@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 
@@ -61,16 +62,25 @@ function buildSlug(title) {
 }
 
 export async function signOutAction() {
-  if (!isSupabaseConfigured()) {
-    redirect("/");
+  if (isSupabaseConfigured()) {
+    try {
+      const supabase = await createClient();
+      if (supabase) {
+        await supabase.auth.signOut();
+      }
+    } catch {
+      // Tetap hapus seluruh cookie sb-* di bawah
+    }
   }
 
-  const supabase = await createClient();
-  if (supabase) {
-    await supabase.auth.signOut();
+  const cookieStore = await cookies();
+  for (const cookie of cookieStore.getAll()) {
+    if (cookie.name.startsWith("sb-")) {
+      cookieStore.delete(cookie.name);
+    }
   }
 
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   redirect("/");
 }
 

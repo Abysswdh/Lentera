@@ -8,13 +8,13 @@ import {
 } from "lucide-react";
 import AuthModal from "@/components/AuthModal";
 import CampaignCard from "@/components/CampaignCard";
-import MemberHome from "@/components/MemberHome";
+import CreateCampaignModal from "@/components/CreateCampaignModal";
+import CreatorAvatar from "@/components/CreatorAvatar";
 import { FadeIn, StaggerGrid, StaggerItem } from "@/components/Motion";
 import {
   getCampaigns,
   getCurrentUser,
   getPlatformStats,
-  getUserActivity,
 } from "@/lib/campaigns";
 import {
   CATEGORY_META,
@@ -47,29 +47,11 @@ const EDITORIAL_STEPS = [
 ];
 
 export default async function HomePage() {
-  const [{ user, profile }, { campaigns }, stats] = await Promise.all([
+  const [{ user }, { campaigns }, stats] = await Promise.all([
     getCurrentUser(),
     getCampaigns(),
     getPlatformStats(),
   ]);
-
-  if (user) {
-    const activity = await getUserActivity(user.id);
-    const displayName =
-      profile?.full_name ||
-      user.user_metadata?.full_name ||
-      user.user_metadata?.name ||
-      user.email?.split("@")[0] ||
-      "Kontributor";
-
-    return (
-      <MemberHome
-        displayName={displayName}
-        campaigns={campaigns}
-        activity={activity}
-      />
-    );
-  }
 
   const petitionCampaigns = campaigns
     .filter((item) => item.stage === "petisi")
@@ -84,6 +66,9 @@ export default async function HomePage() {
   );
 
   const spotlightCampaign = petitionCampaigns[0] || campaigns[0] || null;
+  const displayPetitions = petitionCampaigns
+    .filter((item) => item.slug !== spotlightCampaign?.slug)
+    .slice(0, 3);
   const spotlightStage = spotlightCampaign
     ? STAGE_META[spotlightCampaign.stage] || STAGE_META.petisi
     : null;
@@ -120,8 +105,6 @@ export default async function HomePage() {
 
         <div className="relative z-10 mx-auto flex w-full max-w-[1680px] flex-1 items-center px-6 pb-16 pt-24 sm:px-10 lg:px-14 xl:px-20">
           <FadeIn immediate y={20} className="max-w-lg">
-            <span className="bg-lentera-gradient mb-6 block h-0.5 w-12 rounded-full" />
-
             <h1 className="font-display text-5xl font-extrabold leading-[1.04] tracking-tight sm:text-6xl lg:text-[68px]">
               Sinari <span className="text-lentera-gradient">Inovasi.</span>
               <br />
@@ -135,22 +118,32 @@ export default async function HomePage() {
 
             <div className="mt-9 flex flex-wrap items-center gap-6">
               <Link
-                href="#temukan-inovasi"
+                href="/jelajah"
                 className="inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-bold text-neutral-950 shadow-md transition-transform hover:-translate-y-0.5 hover:bg-orange-50"
               >
                 Jelajahi Inovasi
                 <ArrowRight className="h-4 w-4" />
               </Link>
-              <AuthModal
-                nextPath="/"
-                trigger={
-                  <span className="inline-flex items-center gap-1.5">
-                    Masuk atau Daftar
-                    <ArrowRight className="h-4 w-4" />
-                  </span>
-                }
-                triggerClassName="text-sm font-semibold text-white/90 underline-offset-4 transition-colors hover:text-white hover:underline"
-              />
+              {user ? (
+                <Link
+                  href="/profil"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/90 underline-offset-4 transition-colors hover:text-white hover:underline"
+                >
+                  Profil Saya
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              ) : (
+                <AuthModal
+                  nextPath="/"
+                  trigger={
+                    <span className="inline-flex items-center gap-1.5">
+                      Masuk atau Daftar
+                      <ArrowRight className="h-4 w-4" />
+                    </span>
+                  }
+                  triggerClassName="text-sm font-semibold text-white/90 underline-offset-4 transition-colors hover:text-white hover:underline"
+                />
+              )}
             </div>
           </FadeIn>
         </div>
@@ -174,29 +167,29 @@ export default async function HomePage() {
           {/* Clean Hairline Impact Figures */}
           <FadeIn>
             <div className="grid gap-6 border-y border-neutral-100 py-7 sm:grid-cols-3">
-              <div className="flex items-baseline gap-3">
-                <span className="font-display text-3xl font-extrabold text-neutral-950">
+              <div>
+                <p className="font-display text-2xl font-extrabold text-neutral-950 sm:text-3xl">
                   {stats.totalCampaigns}
-                </span>
-                <span className="text-sm text-neutral-600">
+                </p>
+                <p className="mt-1 text-sm text-neutral-600">
                   inovasi komunitas berjalan
-                </span>
+                </p>
               </div>
-              <div className="flex items-baseline gap-3">
-                <span className="font-display text-3xl font-extrabold text-blue-600">
+              <div>
+                <p className="font-display text-2xl font-extrabold text-blue-600 sm:text-3xl">
                   {stats.totalSignatures.toLocaleString("id-ID")}
-                </span>
-                <span className="text-sm text-neutral-600">
+                </p>
+                <p className="mt-1 text-sm text-neutral-600">
                   dukungan suara publik
-                </span>
+                </p>
               </div>
-              <div className="flex items-baseline gap-3">
-                <span className="font-display text-3xl font-extrabold text-orange-600">
+              <div>
+                <p className="font-display text-2xl font-extrabold text-orange-600 sm:text-3xl">
                   {formatRupiah(stats.totalFunding)}
-                </span>
-                <span className="text-sm text-neutral-600">
+                </p>
+                <p className="mt-1 text-sm text-neutral-600">
                   dana terkumpul bersama
-                </span>
+                </p>
               </div>
             </div>
           </FadeIn>
@@ -253,12 +246,19 @@ export default async function HomePage() {
                     {spotlightCampaign.summary}
                   </p>
 
-                  <p className="mt-4 inline-flex items-center gap-2 text-xs font-medium text-neutral-500">
-                    <MapPin className="h-3.5 w-3.5 text-orange-500" />
-                    <span>{spotlightCampaign.location}</span>
+                  <div className="mt-4 flex flex-wrap items-center gap-3 text-xs font-medium text-neutral-500">
+                    <CreatorAvatar
+                      name={spotlightCampaign.creator_name}
+                      avatarUrl={spotlightCampaign.profiles?.avatar_url}
+                      verified
+                      size="xs"
+                    />
                     <span>&bull;</span>
-                    <span>{spotlightCampaign.creator_name}</span>
-                  </p>
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="h-3.5 w-3.5 text-orange-500" />
+                      {spotlightCampaign.location}
+                    </span>
+                  </div>
 
                   <div className="mt-6">
                     <div className="h-2 w-full overflow-hidden rounded-full bg-neutral-100">
@@ -306,7 +306,7 @@ export default async function HomePage() {
           )}
 
           {/* Petition Stage Row */}
-          {petitionCampaigns.length > 0 && (
+          {displayPetitions.length > 0 && (
             <div className="mt-16">
               <FadeIn>
                 <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-end">
@@ -328,7 +328,7 @@ export default async function HomePage() {
               </FadeIn>
 
               <StaggerGrid className="mt-7 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {petitionCampaigns.slice(0, 3).map((campaign) => (
+                {displayPetitions.map((campaign) => (
                   <StaggerItem key={campaign.slug}>
                     <CampaignCard campaign={campaign} />
                   </StaggerItem>
@@ -403,8 +403,7 @@ export default async function HomePage() {
 
           {/* Editorial Narrative Right */}
           <FadeIn delay={0.1} className="lg:col-span-6">
-            <span className="bg-lentera-gradient block h-1 w-10 rounded-full" />
-            <h2 className="mt-4 font-display text-3xl font-bold leading-tight text-neutral-950 sm:text-4xl">
+            <h2 className="font-display text-3xl font-bold leading-tight text-neutral-950 sm:text-4xl">
               Bagaimana ide lokal tumbuh di Lentera
             </h2>
 
@@ -458,18 +457,31 @@ export default async function HomePage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-4">
-                <Link
-                  href="/petisi?ajukan=1"
-                  className="inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-bold text-neutral-950 transition-colors hover:bg-orange-50"
-                >
-                  Mulai Petisi
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-                <AuthModal
-                  nextPath="/"
-                  triggerLabel="Masuk akun"
-                  triggerClassName="text-sm font-semibold text-white/90 underline-offset-4 transition-colors hover:text-white hover:underline"
+                <CreateCampaignModal
+                  isLoggedIn={Boolean(user)}
+                  trigger={
+                    <span className="inline-flex items-center gap-2">
+                      Mulai Petisi
+                      <ArrowRight className="h-4 w-4" />
+                    </span>
+                  }
+                  triggerClassName="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-bold text-neutral-950 transition-colors hover:bg-orange-50"
                 />
+                {user ? (
+                  <Link
+                    href="/jelajah"
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/90 underline-offset-4 transition-colors hover:text-white hover:underline"
+                  >
+                    Jelajahi Inovasi
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                ) : (
+                  <AuthModal
+                    nextPath="/"
+                    triggerLabel="Masuk akun"
+                    triggerClassName="text-sm font-semibold text-white/90 underline-offset-4 transition-colors hover:text-white hover:underline"
+                  />
+                )}
               </div>
             </div>
           </div>

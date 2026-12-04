@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import AuthForm from "@/components/AuthForm";
+import AuthVisualPanel from "@/components/AuthVisualPanel";
 import { FadeIn } from "@/components/Motion";
 import { createClient } from "@/lib/supabase/client";
 
@@ -55,35 +56,11 @@ function MasukContent() {
 export default function MasukPage() {
   return (
     <div className="grid min-h-[calc(100vh-4.5rem)] bg-white lg:grid-cols-12">
-      {/* Left Editorial Photo Panel */}
-      <div className="relative hidden overflow-hidden bg-neutral-950 p-12 text-white lg:col-span-6 lg:flex lg:flex-col lg:justify-between">
-        <img
-          src="/images/lentera-hero.jpeg"
-          alt="Komunitas menyalakan lentera"
-          className="absolute inset-0 h-full w-full object-cover object-right"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-neutral-950/90 via-neutral-950/35 to-neutral-950/30" />
-
-        <div className="relative z-10">
-          <img
-            src="/logos/lentera-wordmark-white.svg"
-            alt="Lentera"
-            className="h-8 w-auto"
-          />
-        </div>
-
-        <div className="relative z-10 max-w-md">
-          <span className="bg-lentera-gradient mb-5 block h-0.5 w-10 rounded-full" />
-          <p className="font-display text-3xl font-extrabold leading-tight">
-            Satu suara membuka jalan.{" "}
-            <span className="text-lentera-gradient">Satu dukungan</span>{" "}
-            mewujudkan perubahan.
-          </p>
-          <p className="mt-3 text-sm leading-relaxed text-white/75">
-            Platform petisi publik dan urun dana bagi inovator lokal Indonesia.
-          </p>
-        </div>
-      </div>
+      {/* Left Editorial Slideshow Panel */}
+      <AuthVisualPanel
+        headlineSize="page"
+        className="hidden p-12 lg:col-span-6 lg:flex lg:flex-col lg:justify-between"
+      />
 
       {/* Right Clean Form Surface */}
       <div className="flex items-center justify-center px-6 py-12 sm:px-12 lg:col-span-6">

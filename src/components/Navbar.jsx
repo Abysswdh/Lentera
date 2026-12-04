@@ -3,12 +3,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
 import { Menu, Plus, Search, X } from "lucide-react";
 import AuthButton from "@/components/AuthButton";
 import CreateCampaignModal from "@/components/CreateCampaignModal";
 import { createClient } from "@/lib/supabase/client";
 
 const NAV_LINKS = [
+  { href: "/jelajah", label: "Jelajah" },
   { href: "/petisi", label: "Petisi" },
   { href: "/urun-dana", label: "Urun Dana" },
 ];
@@ -18,6 +20,8 @@ export default function Navbar() {
   const router = useRouter();
 
   const [open, setOpen] = useState(false);
+  const [hoveredNav, setHoveredNav] = useState(null);
+  const [pageNavSection, setPageNavSection] = useState(null);
   const [hasHero, setHasHero] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -25,22 +29,32 @@ export default function Navbar() {
   const [authReady, setAuthReady] = useState(false);
 
   useEffect(() => {
-    const checkHeroAndScroll = () => {
+    const syncPageState = () => {
       setHasHero(Boolean(document.getElementById("guest-hero")));
+      setPageNavSection(
+        document
+          .querySelector("[data-nav-section]")
+          ?.getAttribute("data-nav-section") || null
+      );
       setScrolled(window.scrollY > 36);
     };
 
-    checkHeroAndScroll();
-    window.addEventListener("scroll", checkHeroAndScroll, { passive: true });
+    syncPageState();
+    window.addEventListener("scroll", syncPageState, { passive: true });
 
     const mainEl = document.querySelector("main");
-    const observer = mainEl ? new MutationObserver(checkHeroAndScroll) : null;
+    const observer = mainEl ? new MutationObserver(syncPageState) : null;
     if (observer && mainEl) {
-      observer.observe(mainEl, { childList: true });
+      observer.observe(mainEl, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["data-nav-section"],
+      });
     }
 
     return () => {
-      window.removeEventListener("scroll", checkHeroAndScroll);
+      window.removeEventListener("scroll", syncPageState);
       observer?.disconnect();
     };
   }, [pathname]);
@@ -67,6 +81,11 @@ export default function Navbar() {
   }, []);
 
   const isTransparent = hasHero && !scrolled && !open;
+  const activeNav =
+    NAV_LINKS.find((item) => pathname === item.href)?.href ||
+    pageNavSection ||
+    null;
+  const indicatorNav = hoveredNav ?? activeNav;
 
   function handleSearch(event) {
     event.preventDefault();
@@ -107,26 +126,41 @@ export default function Navbar() {
             />
           </Link>
 
-          <div className="hidden items-center gap-6 md:flex">
+          <div
+            onMouseLeave={() => setHoveredNav(null)}
+            className="hidden items-center gap-6 md:flex"
+          >
             {NAV_LINKS.map((item) => {
-              const active = pathname === item.href;
+              const active = activeNav === item.href;
+              const isCurrent = indicatorNav === item.href;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`relative py-1 text-sm font-semibold transition-colors ${
+                  onMouseEnter={() => setHoveredNav(item.href)}
+                  onFocus={() => setHoveredNav(item.href)}
+                  onBlur={() => setHoveredNav(null)}
+                  className={`relative py-1.5 text-sm font-semibold transition-colors ${
                     isTransparent
-                      ? active
+                      ? active || isCurrent
                         ? "text-white"
-                        : "text-white/85 hover:text-white"
+                        : "text-white/80 hover:text-white"
                       : active
                       ? "text-orange-600"
+                      : isCurrent
+                      ? "text-neutral-950"
                       : "text-neutral-600 hover:text-neutral-950"
                   }`}
                 >
                   {item.label}
-                  {active && (
-                    <span className="bg-lentera-gradient absolute bottom-0 left-0 h-0.5 w-full rounded-full" />
+                  {isCurrent && (
+                    <motion.span
+                      layoutId="navbar-link-underline"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ type: "spring", stiffness: 500, damping: 38 }}
+                      className="bg-lentera-gradient pointer-events-none absolute inset-x-0 bottom-0 h-0.5 rounded-full"
+                    />
                   )}
                 </Link>
               );
@@ -146,6 +180,8 @@ export default function Navbar() {
               }`}
             />
             <input
+              id="navbar-search-desktop"
+              name="q"
               type="search"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -176,7 +212,12 @@ export default function Navbar() {
             }`}
           />
 
-          <AuthButton user={user} ready={authReady} inverted={isTransparent} />
+          <AuthButton
+            user={user}
+            ready={authReady}
+            inverted={isTransparent}
+            onSignedOut={() => setUser(null)}
+          />
         </div>
 
         {/* Mobile Menu Button */}
@@ -195,62 +236,75 @@ export default function Navbar() {
       </nav>
 
       {/* Mobile Drawer */}
-      {open && (
-        <div className="border-t border-neutral-200/80 bg-white px-6 py-5 md:hidden">
-          <form onSubmit={handleSearch} className="mb-4">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-              <input
-                type="search"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Cari inovasi atau lokasi..."
-                className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2.5 pl-9 pr-3 text-sm text-neutral-900 outline-none focus:border-neutral-950 focus:bg-white"
-              />
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden border-t border-neutral-200/80 bg-white md:hidden"
+          >
+            <div className="px-6 py-5">
+              <form onSubmit={handleSearch} className="mb-4">
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+                  <input
+                    id="navbar-search-mobile"
+                    name="q"
+                    type="search"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    placeholder="Cari inovasi atau lokasi..."
+                    className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2.5 pl-9 pr-3 text-sm text-neutral-900 outline-none focus:border-neutral-950 focus:bg-white"
+                  />
+                </div>
+              </form>
+
+              <div className="flex flex-col gap-1">
+                {NAV_LINKS.map((item) => {
+                  const active = activeNav === item.href;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setOpen(false)}
+                      className={`rounded-lg px-3 py-2.5 text-sm font-semibold ${
+                        active
+                          ? "bg-orange-50 text-orange-600"
+                          : "text-neutral-700 hover:bg-neutral-50"
+                      }`}
+                    >
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </div>
+
+              <div className="mt-3 border-t border-neutral-100 pt-3">
+                <CreateCampaignModal
+                  isLoggedIn={Boolean(user)}
+                  onTriggerClick={() => setOpen(false)}
+                  trigger={
+                    <span className="inline-flex items-center justify-center gap-1.5">
+                      <Plus className="h-4 w-4" />
+                      Mulai Petisi
+                    </span>
+                  }
+                  triggerClassName="mb-3 block w-full rounded-lg border border-neutral-200 bg-white px-4 py-2.5 text-center text-sm font-bold text-neutral-900 hover:border-neutral-950"
+                />
+                <AuthButton
+                  user={user}
+                  ready={authReady}
+                  mobile
+                  onNavigate={() => setOpen(false)}
+                  onSignedOut={() => setUser(null)}
+                />
+              </div>
             </div>
-          </form>
-
-          <div className="flex flex-col gap-1">
-            {NAV_LINKS.map((item) => {
-              const active = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setOpen(false)}
-                  className={`rounded-lg px-3 py-2.5 text-sm font-semibold ${
-                    active
-                      ? "bg-orange-50 text-orange-600"
-                      : "text-neutral-700 hover:bg-neutral-50"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </div>
-
-          <div className="mt-3 border-t border-neutral-100 pt-3">
-            <CreateCampaignModal
-              isLoggedIn={Boolean(user)}
-              onTriggerClick={() => setOpen(false)}
-              trigger={
-                <span className="inline-flex items-center justify-center gap-1.5">
-                  <Plus className="h-4 w-4" />
-                  Mulai Petisi
-                </span>
-              }
-              triggerClassName="mb-3 block w-full rounded-lg border border-neutral-200 bg-white px-4 py-2.5 text-center text-sm font-bold text-neutral-900 hover:border-neutral-950"
-            />
-            <AuthButton
-              user={user}
-              ready={authReady}
-              mobile
-              onNavigate={() => setOpen(false)}
-            />
-          </div>
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 }

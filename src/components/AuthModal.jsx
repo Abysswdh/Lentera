@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import AuthForm from "@/components/AuthForm";
+import AuthVisualPanel from "@/components/AuthVisualPanel";
 
 export default function AuthModal({
   triggerLabel = "Masuk",
@@ -42,36 +43,11 @@ export default function AuthModal({
             Masuk atau buat akun Lentera menggunakan Google atau email.
           </Dialog.Description>
 
-          {/* Left Editorial Photo Column */}
-          <div className="relative hidden overflow-hidden bg-neutral-950 p-9 text-white md:col-span-5 md:flex md:flex-col md:justify-between">
-            <img
-              src="/images/lentera-hero.jpeg"
-              alt="Komunitas menyalakan lentera"
-              className="absolute inset-0 h-full w-full object-cover object-right"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-neutral-950/90 via-neutral-950/40 to-neutral-950/30" />
-
-            <div className="relative z-10">
-              <img
-                src="/logos/lentera-wordmark-white.svg"
-                alt="Lentera"
-                className="h-8 w-auto"
-              />
-            </div>
-
-            <div className="relative z-10">
-              <span className="bg-lentera-gradient mb-4 block h-0.5 w-10 rounded-full" />
-              <p className="font-display text-2xl font-extrabold leading-snug">
-                Satu suara membuka jalan.{" "}
-                <span className="text-lentera-gradient">Satu dukungan</span>{" "}
-                mewujudkan perubahan.
-              </p>
-              <p className="mt-2.5 text-xs leading-relaxed text-white/75">
-                Platform petisi publik dan urun dana bagi inovator lokal
-                Indonesia.
-              </p>
-            </div>
-          </div>
+          {/* Left Editorial Slideshow Column */}
+          <AuthVisualPanel
+            headlineSize="modal"
+            className="hidden p-9 md:col-span-5 md:flex md:flex-col md:justify-between"
+          />
 
           {/* Right Form Column */}
           <div className="relative p-8 sm:p-10 md:col-span-7 md:flex md:items-center md:justify-center">
