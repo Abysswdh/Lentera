@@ -8,25 +8,9 @@ export const dynamic = "force-dynamic";
 const SORT_OPTIONS = [
   { key: "dekat", label: "Hampir Tercapai" },
   { key: "populer", label: "Suara Terbanyak" },
+  { key: "target_kecil", label: "Target Suara Terkecil" },
   { key: "terbaru", label: "Terbaru" },
 ];
-
-function sortPetitions(items, sortKey) {
-  const list = [...items];
-  if (sortKey === "populer") {
-    return list.sort((a, b) => (b.signature_count || 0) - (a.signature_count || 0));
-  }
-  if (sortKey === "terbaru") {
-    return list.sort(
-      (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)
-    );
-  }
-  return list.sort((a, b) => {
-    const ratioA = (a.signature_count || 0) / (a.signature_target || 1);
-    const ratioB = (b.signature_count || 0) / (b.signature_target || 1);
-    return ratioB - ratioA;
-  });
-}
 
 export default async function PetisiPage({ searchParams }) {
   const resolved = await searchParams;
@@ -36,26 +20,18 @@ export default async function PetisiPage({ searchParams }) {
     ? resolved.sort
     : "dekat";
 
-  const [{ campaigns: filtered }, { campaigns: allPetitions }, { user }] =
-    await Promise.all([
-      getCampaigns({ stage: "petisi", category, query: q }),
-      getCampaigns({ stage: "petisi" }),
-      getCurrentUser(),
-    ]);
+  const [{ campaigns: allPetitions }, { user }] = await Promise.all([
+    getCampaigns({ stage: "petisi" }),
+    getCurrentUser(),
+  ]);
 
-  const byCompletion = sortPetitions(allPetitions, "dekat");
+  const byCompletion = [...allPetitions].sort((a, b) => {
+    const ratioA = (a.signature_count || 0) / (a.signature_target || 1);
+    const ratioB = (b.signature_count || 0) / (b.signature_target || 1);
+    return ratioB - ratioA;
+  });
   const spotlightCampaign = byCompletion[0] || null;
   const recommendedCampaigns = byCompletion.slice(1, 4);
-
-  const totalVotes = allPetitions.reduce(
-    (sum, item) => sum + (item.signature_count || 0),
-    0
-  );
-  const nearTargetCount = allPetitions.filter(
-    (item) => (item.signature_count || 0) / (item.signature_target || 1) >= 0.7
-  ).length;
-
-  const sortedFiltered = sortPetitions(filtered, sort);
 
   const createModalButton = (label, className) => (
     <CreateCampaignModal
@@ -73,21 +49,9 @@ export default async function PetisiPage({ searchParams }) {
   return (
     <CatalogView
       mode="petisi"
-      basePath="/petisi"
       title="Petisi Inovasi"
       subtitle="Suarakan dukungan Anda untuk memvalidasi urgensi gagasan sebelum tahap urun dana dibuka."
-      campaigns={sortedFiltered}
-      summaryStats={[
-        { value: `${allPetitions.length}`, label: "Petisi sedang berjalan" },
-        {
-          value: totalVotes.toLocaleString("id-ID"),
-          label: "Total suara warga tercatat",
-        },
-        {
-          value: `${nearTargetCount}`,
-          label: "Petisi di atas 70% target validasi",
-        },
-      ]}
+      campaigns={allPetitions}
       spotlightCampaign={spotlightCampaign}
       recommendedCampaigns={recommendedCampaigns}
       activeCategory={category}

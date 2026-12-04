@@ -2,12 +2,11 @@ import Link from "next/link";
 import { ArrowRight, Sparkles } from "lucide-react";
 import CatalogView from "@/components/CatalogView";
 import { getCampaigns } from "@/lib/campaigns";
-import { formatRupiah } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
 const STATUS_TABS = [
-  { key: "all", label: "Semua" },
+  { key: "all", label: "Semua Status" },
   { key: "urun_dana", label: "Sedang Berjalan" },
   { key: "terdanai", label: "Terdanai" },
 ];
@@ -15,27 +14,9 @@ const STATUS_TABS = [
 const SORT_OPTIONS = [
   { key: "dekat", label: "Hampir Tercapai" },
   { key: "dana", label: "Dana Terbanyak" },
+  { key: "pendukung", label: "Pendukung Terbanyak" },
   { key: "terbaru", label: "Terbaru" },
 ];
-
-function sortFundingCampaigns(items, sortKey) {
-  const list = [...items];
-  if (sortKey === "dana") {
-    return list.sort(
-      (a, b) => Number(b.funding_raised || 0) - Number(a.funding_raised || 0)
-    );
-  }
-  if (sortKey === "terbaru") {
-    return list.sort(
-      (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)
-    );
-  }
-  return list.sort((a, b) => {
-    const ratioA = Number(a.funding_raised || 0) / Number(a.funding_target || 1);
-    const ratioB = Number(b.funding_raised || 0) / Number(b.funding_target || 1);
-    return ratioB - ratioA;
-  });
-}
 
 export default async function UrunDanaPage({ searchParams }) {
   const resolved = await searchParams;
@@ -46,62 +27,30 @@ export default async function UrunDanaPage({ searchParams }) {
     ? resolved.sort
     : "dekat";
 
-  const stageQuery =
-    status === "urun_dana" || status === "terdanai" ? status : "all";
+  const { campaigns: allCampaigns } = await getCampaigns({ stage: "all" });
 
-  const [{ campaigns }, { campaigns: allCampaigns }] = await Promise.all([
-    getCampaigns({ stage: stageQuery, category, query: q }),
-    getCampaigns({ stage: "all" }),
-  ]);
-
-  const filtered = campaigns.filter(
-    (item) => item.stage === "urun_dana" || item.stage === "terdanai"
-  );
   const allFundingProjects = allCampaigns.filter(
     (item) => item.stage === "urun_dana" || item.stage === "terdanai"
   );
 
-  const activeProjects = sortFundingCampaigns(
-    allFundingProjects.filter((item) => item.stage === "urun_dana"),
-    "dekat"
-  );
+  const activeProjects = allFundingProjects
+    .filter((item) => item.stage === "urun_dana")
+    .sort((a, b) => {
+      const ratioA = Number(a.funding_raised || 0) / Number(a.funding_target || 1);
+      const ratioB = Number(b.funding_raised || 0) / Number(b.funding_target || 1);
+      return ratioB - ratioA;
+    });
   const spotlightCampaign = activeProjects[0] || allFundingProjects[0] || null;
   const recommendedCampaigns = allFundingProjects
     .filter((item) => item.slug !== spotlightCampaign?.slug)
     .slice(0, 3);
 
-  const totalRaised = allFundingProjects.reduce(
-    (sum, item) => sum + Number(item.funding_raised || 0),
-    0
-  );
-  const totalBackers = allFundingProjects.reduce(
-    (sum, item) => sum + (item.backer_count || 0),
-    0
-  );
-  const fundedCount = allFundingProjects.filter(
-    (item) => item.stage === "terdanai"
-  ).length;
-
-  const sortedFiltered = sortFundingCampaigns(filtered, sort);
-
   return (
     <CatalogView
       mode="urun_dana"
-      basePath="/urun-dana"
       title="Urun Dana Inovasi"
       subtitle="Dukung pendanaan proyek-proyek tervalidasi petisi yang siap diwujudkan bersama komunitas."
-      campaigns={sortedFiltered}
-      summaryStats={[
-        { value: formatRupiah(totalRaised), label: "Total dana tersalurkan bersama" },
-        {
-          value: `${totalBackers.toLocaleString("id-ID")} Orang`,
-          label: "Kontributor proyek tervalidasi",
-        },
-        {
-          value: `${fundedCount} Proyek`,
-          label: "Sudah mencapai 100% target dana",
-        },
-      ]}
+      campaigns={allFundingProjects}
       spotlightCampaign={spotlightCampaign}
       recommendedCampaigns={recommendedCampaigns}
       activeCategory={category}
@@ -110,6 +59,15 @@ export default async function UrunDanaPage({ searchParams }) {
       activeStatus={status}
       sortOptions={SORT_OPTIONS}
       activeSort={sort}
+      actionSlot={
+        <Link
+          href="/petisi"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-800 transition-colors hover:border-neutral-950"
+        >
+          Lihat Petisi Aktif
+          <ArrowRight className="h-4 w-4" />
+        </Link>
+      }
       bottomCta={
         <div className="relative overflow-hidden rounded-xl bg-neutral-950 p-8 text-white sm:p-10">
           <img
