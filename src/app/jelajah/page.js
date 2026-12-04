@@ -1,39 +1,52 @@
-import MemberHome from "@/components/MemberHome";
-import {
-  getCampaigns,
-  getCurrentUser,
-  getPlatformStats,
-  getUserActivity,
-} from "@/lib/campaigns";
+import JelajahHub from "@/components/JelajahHub";
+import { getCampaignDetails } from "@/lib/campaign-details";
+import { getCampaigns, getCurrentUser } from "@/lib/campaigns";
 
 export const dynamic = "force-dynamic";
 
+function cleanEmDash(text) {
+  return String(text || "").replace(/\s*—\s*/g, ", ");
+}
+
 export default async function JelajahPage() {
-  const [{ user, profile }, { campaigns }, stats] = await Promise.all([
+  const [{ user, profile }, { campaigns }] = await Promise.all([
     getCurrentUser(),
     getCampaigns(),
-    getPlatformStats(),
   ]);
 
-  if (user) {
-    const activity = await getUserActivity(user.id);
-    const displayName =
-      profile?.full_name ||
+  const displayName = user
+    ? profile?.full_name ||
       user.user_metadata?.full_name ||
       user.user_metadata?.name ||
       user.email?.split("@")[0] ||
-      "Kontributor";
+      "Kontributor"
+    : "";
 
-    return (
-      <MemberHome
-        isLoggedIn
-        displayName={displayName}
-        campaigns={campaigns}
-        activity={activity}
-        stats={stats}
-      />
-    );
-  }
+  const newsItems = campaigns
+    .map((campaign) => {
+      const details = getCampaignDetails(campaign);
+      const latest = details?.updates?.[0];
+      if (!latest) return null;
+      return {
+        slug: campaign.slug,
+        campaignTitle: campaign.title,
+        location: campaign.location,
+        stage: campaign.stage,
+        image_url: campaign.image_url,
+        date: latest.date,
+        title: cleanEmDash(latest.title),
+        body: cleanEmDash(latest.body),
+      };
+    })
+    .filter(Boolean)
+    .slice(0, 4);
 
-  return <MemberHome campaigns={campaigns} stats={stats} />;
+  return (
+    <JelajahHub
+      campaigns={campaigns}
+      newsItems={newsItems}
+      isLoggedIn={Boolean(user)}
+      displayName={displayName}
+    />
+  );
 }
