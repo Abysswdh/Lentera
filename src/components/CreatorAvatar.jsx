@@ -12,6 +12,7 @@ const SIZE_CLASSES = {
   xs: "h-5 w-5 text-[9px]",
   sm: "h-6 w-6 text-[10px]",
   md: "h-7 w-7 text-xs",
+  lg: "h-9 w-9 text-xs",
 };
 
 function getInitials(name) {
@@ -36,27 +37,33 @@ export default function CreatorAvatar({
   avatarUrl = null,
   verified = false,
   size = "sm",
+  showName = true,
   className = "",
 }) {
   const avatarSize = SIZE_CLASSES[size] || SIZE_CLASSES.sm;
+  const avatarNode = avatarUrl ? (
+    <img
+      src={avatarUrl}
+      alt={name || "Kreator"}
+      className={`${avatarSize} shrink-0 rounded-full border border-neutral-200 object-cover`}
+    />
+  ) : (
+    <span
+      className={`${avatarSize} ${getToneClass(
+        name
+      )} inline-flex shrink-0 items-center justify-center rounded-full border font-display font-bold`}
+    >
+      {getInitials(name)}
+    </span>
+  );
+
+  if (!showName) {
+    return <span className={`inline-flex shrink-0 ${className}`}>{avatarNode}</span>;
+  }
 
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
-      {avatarUrl ? (
-        <img
-          src={avatarUrl}
-          alt={name || "Kreator"}
-          className={`${avatarSize} shrink-0 rounded-full border border-neutral-200 object-cover`}
-        />
-      ) : (
-        <span
-          className={`${avatarSize} ${getToneClass(
-            name
-          )} inline-flex shrink-0 items-center justify-center rounded-full border font-display font-bold`}
-        >
-          {getInitials(name)}
-        </span>
-      )}
+      {avatarNode}
       <span className="truncate text-xs font-medium text-neutral-800">
         {name}
       </span>
