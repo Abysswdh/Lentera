@@ -14,7 +14,9 @@ import {
   MapPin,
   Wallet,
 } from "lucide-react";
+import { BudgetDonutChart, ProjectGanttChart } from "@/components/CampaignCharts";
 import CommentSection from "@/components/CommentSection";
+import { stripCampaignMeta } from "@/lib/campaign-details";
 import { formatRupiah } from "@/lib/format";
 
 function formatShortDate(dateString) {
@@ -123,7 +125,7 @@ export default function CampaignDetailTabs({
                   <h2 className="font-display text-xl font-bold text-neutral-950">
                     Latar Belakang &amp; Solusi
                   </h2>
-                  {String(campaign.story || "")
+                  {stripCampaignMeta(campaign.story)
                     .replace(/\\n/g, "\n")
                     .split(/\n{2,}/)
                     .map((p) => p.trim())
@@ -222,15 +224,11 @@ export default function CampaignDetailTabs({
                     </div>
                   </div>
 
-                  <div className="mt-5 flex h-3 w-full overflow-hidden rounded-full bg-neutral-100">
-                    {details.allocation.map((item) => (
-                      <div
-                        key={item.label}
-                        className={item.barClass}
-                        style={{ width: `${item.percent}%` }}
-                        title={`${item.label} (${item.percent}%)`}
-                      />
-                    ))}
+                  <div className="mt-5">
+                    <BudgetDonutChart
+                      allocation={details.allocation}
+                      totalTarget={campaign.funding_target}
+                    />
                   </div>
 
                   <div className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -275,6 +273,10 @@ export default function CampaignDetailTabs({
                     <Calendar className="h-5 w-5 text-orange-500" />
                     Linimasa Pengembangan
                   </h2>
+
+                  <div className="mt-5">
+                    <ProjectGanttChart roadmap={details.roadmap} />
+                  </div>
 
                   <ol className="mt-6 space-y-5 border-l-2 border-neutral-200 pl-6">
                     {details.roadmap.map((step, idx) => {

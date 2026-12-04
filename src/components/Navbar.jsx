@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { Menu, Plus, Search, X } from "lucide-react";
+import { Menu, Plus, X } from "lucide-react";
 import AuthButton from "@/components/AuthButton";
 import CreateCampaignModal from "@/components/CreateCampaignModal";
 import { createClient } from "@/lib/supabase/client";
@@ -15,16 +15,16 @@ const NAV_LINKS = [
   { href: "/urun-dana", label: "Urun Dana" },
 ];
 
+const HIDE_NAV_ROUTES = ["/masuk", "/buat"];
+
 export default function Navbar() {
   const pathname = usePathname();
-  const router = useRouter();
 
   const [open, setOpen] = useState(false);
   const [hoveredNav, setHoveredNav] = useState(null);
   const [pageNavSection, setPageNavSection] = useState(null);
   const [hasHero, setHasHero] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [searchTerm, setSearchTerm] = useState("");
   const [user, setUser] = useState(null);
   const [authReady, setAuthReady] = useState(false);
 
@@ -87,14 +87,8 @@ export default function Navbar() {
     null;
   const indicatorNav = hoveredNav ?? activeNav;
 
-  function handleSearch(event) {
-    event.preventDefault();
-    const targetPath = pathname === "/urun-dana" ? "/urun-dana" : "/petisi";
-    const trimmed = searchTerm.trim();
-    setOpen(false);
-    router.push(
-      trimmed ? `${targetPath}?q=${encodeURIComponent(trimmed)}` : targetPath
-    );
+  if (HIDE_NAV_ROUTES.includes(pathname)) {
+    return null;
   }
 
   return (
@@ -168,33 +162,6 @@ export default function Navbar() {
           </div>
         </div>
 
-        {/* Center: Compact Search Bar */}
-        <form
-          onSubmit={handleSearch}
-          className="hidden max-w-xs flex-1 lg:block"
-        >
-          <div className="relative">
-            <Search
-              className={`pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 ${
-                isTransparent ? "text-white/65" : "text-neutral-400"
-              }`}
-            />
-            <input
-              id="navbar-search-desktop"
-              name="q"
-              type="search"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Cari inovasi atau lokasi..."
-              className={`w-full rounded-lg border py-1.5 pl-8.5 pr-3 text-xs outline-none transition-colors ${
-                isTransparent
-                  ? "border-white/25 bg-white/10 text-white placeholder:text-white/65 focus:border-white/60"
-                  : "border-neutral-200 bg-neutral-50/70 text-neutral-900 placeholder:text-neutral-500 focus:border-neutral-950 focus:bg-white"
-              }`}
-            />
-          </div>
-        </form>
-
         {/* Right: Creator Modal Action + Avatar/Masuk */}
         <div className="hidden items-center gap-3 md:flex">
           <CreateCampaignModal
@@ -246,21 +213,6 @@ export default function Navbar() {
             className="overflow-hidden border-t border-neutral-200/80 bg-white md:hidden"
           >
             <div className="px-6 py-5">
-              <form onSubmit={handleSearch} className="mb-4">
-                <div className="relative">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-                  <input
-                    id="navbar-search-mobile"
-                    name="q"
-                    type="search"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    placeholder="Cari inovasi atau lokasi..."
-                    className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2.5 pl-9 pr-3 text-sm text-neutral-900 outline-none focus:border-neutral-950 focus:bg-white"
-                  />
-                </div>
-              </form>
-
               <div className="flex flex-col gap-1">
                 {NAV_LINKS.map((item) => {
                   const active = activeNav === item.href;

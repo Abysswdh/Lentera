@@ -1,6 +1,16 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const HIDE_FOOTER_ROUTES = ["/masuk", "/buat"];
 
 export default function Footer() {
+  const pathname = usePathname();
+  if (HIDE_FOOTER_ROUTES.includes(pathname)) {
+    return null;
+  }
+
   return (
     <footer className="border-t border-neutral-800 bg-neutral-950 text-white">
       <div className="mx-auto max-w-7xl px-6 py-12 sm:px-10 lg:px-14">

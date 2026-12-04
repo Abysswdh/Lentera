@@ -1,5 +1,29 @@
 import { getProgressPercent } from "@/lib/format";
 
+const META_REGEX = /\n*<!--LENTERA_META:([\s\S]*?)-->\s*$/;
+
+const ALLOCATION_PALETTE = [
+  { barClass: "bg-orange-500", colorHex: "#FF5E00" },
+  { barClass: "bg-neutral-900", colorHex: "#1D1D1D" },
+  { barClass: "bg-yellow-500", colorHex: "#FFBB05" },
+  { barClass: "bg-green-500", colorHex: "#16A34A" },
+  { barClass: "bg-blue-500", colorHex: "#2563EB" },
+];
+
+export function stripCampaignMeta(story) {
+  return String(story || "").replace(META_REGEX, "").trim();
+}
+
+function parseCampaignMeta(story) {
+  const match = String(story || "").match(META_REGEX);
+  if (!match) return null;
+  try {
+    return JSON.parse(match[1]);
+  } catch {
+    return null;
+  }
+}
+
 const CAMPAIGN_DETAILS_MAP = {
   "cold-storage-nelayan-lombok": {
     highlights: [
@@ -484,7 +508,7 @@ const CAMPAIGN_DETAILS_MAP = {
     updates: [
       {
         date: "Progres Dana",
-        title: "61% dana terkumpul — 3 unit pertama siap dibangun",
+        title: "61% dana terkumpul, 3 unit pertama siap dibangun",
         body: "Berkat dukungan 29 kontributor, material pasir saring dan semen untuk sekolah pertama mulai disiapkan.",
       },
       {
@@ -580,7 +604,7 @@ const CAMPAIGN_DETAILS_MAP = {
     updates: [
       {
         date: "Realisasi Dampak",
-        title: "100% Terdanai — Aplikasi koperasi resmi berjalan",
+        title: "100% Terdanai, aplikasi koperasi resmi berjalan",
         body: "Sebanyak 112 lembar kain dan syal tenun ikat telah tercatat dalam sistem inventaris digital koperasi.",
       },
       {
@@ -850,7 +874,7 @@ const CAMPAIGN_DETAILS_MAP = {
     updates: [
       {
         date: "Progres Petisi",
-        title: "66 dari 75 suara tervalidasi — tinggal 9 lagi",
+        title: "66 dari 75 suara tervalidasi, tinggal 9 lagi",
         body: "Banyak keluarga membagikan kembali kisah orang tua mereka yang nyaris tertipu file APK undangan.",
       },
     ],
@@ -937,7 +961,7 @@ const CAMPAIGN_DETAILS_MAP = {
     updates: [
       {
         date: "Progres Pendanaan",
-        title: "Tembus 75% target — penggalian titik digester dijadwalkan",
+        title: "Tembus 75% target, penggalian titik digester dijadwalkan",
         body: "Material bata dan pipa saluran utama siap dipesan begitu 25% sisa dana terpenuhi.",
       },
     ],
@@ -1024,7 +1048,7 @@ const CAMPAIGN_DETAILS_MAP = {
     updates: [
       {
         date: "Progres Dana",
-        title: "Rp 14,8 juta terkumpul — 15 paket backup siap dikirim",
+        title: "Rp 14,8 juta terkumpul, 15 paket backup siap dikirim",
         body: "Koperasi pertama di Sleman dan Bantul telah menjadwalkan sesi audit minggu depan.",
       },
     ],
@@ -1153,10 +1177,54 @@ export function getCampaignDetails(campaign, creatorProfile = null) {
     };
   }
 
+  const meta = parseCampaignMeta(campaign?.story);
   const isPetition = campaign?.stage === "petisi";
   const isFunded = campaign?.stage === "terdanai";
 
+  const customAllocation =
+    Array.isArray(meta?.allocation) && meta.allocation.length > 0
+      ? meta.allocation.map((item, idx) => {
+          const palette = ALLOCATION_PALETTE[idx % ALLOCATION_PALETTE.length];
+          return {
+            label: item.label || `Pos Anggaran ${idx + 1}`,
+            percent: Number(item.percent) || 0,
+            description: item.description || "Alokasi kebutuhan proyek.",
+            barClass: palette.barClass,
+            colorHex: palette.colorHex,
+          };
+        })
+      : null;
+
+  const customRoadmap =
+    Array.isArray(meta?.roadmap) && meta.roadmap.length > 0
+      ? meta.roadmap.map((step, idx) => ({
+          period:
+            step.period ||
+            `Bulan ${step.startMonth || idx + 1}${
+              Number(step.durationMonths) > 1
+                ? `–${Number(step.startMonth || idx + 1) + Number(step.durationMonths) - 1}`
+                : ""
+            }`,
+          title: step.title || `Tahap ${idx + 1}`,
+          description: step.description || "",
+          startMonth: Number(step.startMonth) || idx + 1,
+          durationMonths: Number(step.durationMonths) || 1,
+          status:
+            isFunded
+              ? "selesai"
+              : idx === 0
+              ? "selesai"
+              : !isPetition && idx === 1
+              ? "berjalan"
+              : isPetition && idx === 0
+              ? "berjalan"
+              : "rencana",
+        }))
+      : null;
+
   return {
+    subCategoryLabel: meta?.subCategoryLabel || null,
+    beneficiary: meta?.beneficiary || null,
     highlights: isPetition
       ? [
           {
@@ -1164,7 +1232,10 @@ export function getCampaignDetails(campaign, creatorProfile = null) {
             label: "Suara validasi petisi",
           },
           { value: campaign?.location || "Indonesia", label: "Lokasi dampak" },
-          { value: "Tahap 1", label: "Menuju Urun Dana" },
+          {
+            value: meta?.subCategoryLabel || "Tahap 1",
+            label: meta?.subCategoryLabel ? "Bidang inovasi" : "Menuju Urun Dana",
+          },
         ]
       : [
           {
@@ -1177,63 +1248,75 @@ export function getCampaignDetails(campaign, creatorProfile = null) {
             label: "Status pendanaan",
           },
         ],
-    roadmap: [
+    roadmap: customRoadmap || [
       {
-        period: "Tahap 1 • Selesai",
+        period: "Bulan 1 • Selesai",
         title: "Perumusan Gagasan & Pemetaan Kebutuhan",
         description:
           "Identifikasi masalah komunitas dan penyusunan rencana implementasi di lapangan.",
+        startMonth: 1,
+        durationMonths: 1,
         status: "selesai",
       },
       {
-        period: isPetition ? "Tahap 2 • Berjalan" : "Tahap 2 • Selesai",
+        period: isPetition ? "Bulan 2 • Berjalan" : "Bulan 2 • Selesai",
         title: "Validasi Kebutuhan Publik (Petisi)",
         description: `Mengumpulkan ${campaign?.signature_target || 10} tanda tangan dukungan publik sebagai bukti urgensi proyek.`,
+        startMonth: 2,
+        durationMonths: 1,
         status: isPetition ? "berjalan" : "selesai",
       },
       {
         period: isFunded
-          ? "Tahap 3 • Selesai"
+          ? "Bulan 3–4 • Selesai"
           : isPetition
-          ? "Tahap 3 • Rencana"
-          : "Tahap 3 • Berjalan",
+          ? "Bulan 3–4 • Rencana"
+          : "Bulan 3–4 • Berjalan",
         title: "Penggalangan Urun Dana Komunitas",
         description:
           "Menghimpun dana gotong royong serta keterlibatan kontributor untuk realisasi solusi.",
+        startMonth: 3,
+        durationMonths: 2,
         status: isFunded ? "selesai" : isPetition ? "rencana" : "berjalan",
       },
       {
-        period: isFunded ? "Tahap 4 • Berjalan" : "Tahap 4 • Rencana",
+        period: isFunded ? "Bulan 5–6 • Berjalan" : "Bulan 5–6 • Rencana",
         title: "Implementasi & Laporan Dampak Terbuka",
         description:
           "Penyaluran solusi ke lokasi sasaran lengkap dengan dokumentasi dan laporan transparansi.",
+        startMonth: 5,
+        durationMonths: 2,
         status: isFunded ? "berjalan" : "rencana",
       },
     ],
-    allocation: [
+    allocation: customAllocation || [
       {
         label: "Pengadaan Alat & Implementasi Inti",
         percent: 45,
         description: "Pembuatan prototipe, perangkat utama, dan instalasi langsung di lokasi dampak.",
         barClass: "bg-orange-500",
+        colorHex: "#FF5E00",
       },
       {
         label: "Pendampingan Komunitas & Pelatihan",
         percent: 25,
         description: "Pelatihan warga penerima manfaat agar solusi dapat dirawat berkelanjutan.",
         barClass: "bg-neutral-900",
+        colorHex: "#1D1D1D",
       },
       {
         label: "Distribusi, Logistik & Uji Lapangan",
         percent: 20,
         description: "Pengiriman material ke lapangan dan evaluasi kelayakan fungsi.",
         barClass: "bg-yellow-500",
+        colorHex: "#FFBB05",
       },
       {
         label: "Pelaporan Dampak & Cadangan Operasional",
         percent: 10,
         description: "Dokumentasi publik dan dana cadangan pemeliharaan.",
         barClass: "bg-green-500",
+        colorHex: "#16A34A",
       },
     ],
     faqs: [

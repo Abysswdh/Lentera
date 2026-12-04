@@ -294,9 +294,13 @@ export async function createCampaignAction(payload) {
     return { error: "Target urun dana minimal Rp 1.000.000." };
   }
 
-  const imageUrl = imageUrlRaw.startsWith("https://")
-    ? imageUrlRaw
-    : CATEGORY_DEFAULT_IMAGES[category];
+  const isValidRemote = imageUrlRaw.startsWith("https://");
+  const isValidUpload =
+    imageUrlRaw.startsWith("data:image/") && imageUrlRaw.length <= 600000;
+  const imageUrl =
+    isValidRemote || isValidUpload
+      ? imageUrlRaw
+      : CATEGORY_DEFAULT_IMAGES[category];
 
   const creatorName = await getDisplayName(supabase, user);
   const slug = buildSlug(title);
@@ -326,6 +330,8 @@ export async function createCampaignAction(payload) {
 
   revalidatePath("/");
   revalidatePath("/jelajah");
+  revalidatePath("/petisi");
+  revalidatePath("/urun-dana");
 
   return { ok: true, slug };
 }
