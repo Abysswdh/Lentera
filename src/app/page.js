@@ -112,8 +112,8 @@ export default async function HomePage() {
             </h1>
 
             <p className="mt-6 max-w-md text-base leading-relaxed text-white/80 sm:text-lg">
-              Ruang kolaborasi bagi inovator lokal dan masyarakat &mdash;
-              validasi kebutuhan lewat petisi, lalu danai solusi nyata bersama.
+              Ruang kolaborasi bagi inovator lokal dan masyarakat. Validasi
+              kebutuhan lewat petisi, lalu danai solusi nyata bersama.
             </p>
 
             <div className="mt-9 flex flex-wrap items-center gap-6">

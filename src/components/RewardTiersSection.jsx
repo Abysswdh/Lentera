@@ -20,10 +20,6 @@ export default function RewardTiersSection({
   function selectTier(tier) {
     if (!isFunding || !isLoggedIn) return;
     window.dispatchEvent(new CustomEvent("lentera:select-tier", { detail: tier }));
-    const panel = document.getElementById("panel-dukungan");
-    if (panel) {
-      panel.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
   }
 
   return (

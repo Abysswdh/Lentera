@@ -12,7 +12,8 @@ import {
   Users,
 } from "lucide-react";
 import AuthModal from "@/components/AuthModal";
-import { createPledgeAction, toggleSignatureAction } from "@/lib/actions";
+import PledgeModal from "@/components/PledgeModal";
+import { toggleSignatureAction } from "@/lib/actions";
 import {
   STAGE_META,
   formatRupiah,
@@ -32,16 +33,14 @@ export default function CampaignActions({
   const rewardTiers = Array.isArray(campaign.reward_tiers)
     ? campaign.reward_tiers
     : [];
-  const defaultTier = rewardTiers[0] || {
-    name: "Dukungan Bebas",
-    amount: 50000,
-  };
 
   const [signed, setSigned] = useState(initialSigned);
   const [reason, setReason] = useState("");
-  const [selectedTierName, setSelectedTierName] = useState(defaultTier.name);
-  const [pledgeAmount, setPledgeAmount] = useState(String(defaultTier.amount));
-  const [pledgeMessage, setPledgeMessage] = useState("");
+  const [voluntaryAgreed, setVoluntaryAgreed] = useState(true);
+  const [pledgeModalOpen, setPledgeModalOpen] = useState(false);
+  const [selectedModalTier, setSelectedModalTier] = useState(
+    rewardTiers[0] || null
+  );
   const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -52,8 +51,8 @@ export default function CampaignActions({
     function onSelectTier(event) {
       const tier = event.detail;
       if (!tier) return;
-      setSelectedTierName(tier.name);
-      setPledgeAmount(String(tier.amount));
+      setSelectedModalTier(tier);
+      setPledgeModalOpen(true);
     }
 
     window.addEventListener("lentera:select-tier", onSelectTier);
@@ -81,6 +80,11 @@ export default function CampaignActions({
 
   async function handleToggleSignature(event) {
     event.preventDefault();
+    if (!signed && !voluntaryAgreed) {
+      setErrorMsg("Centang persetujuan dukungan sebelum menandatangani petisi.");
+      return;
+    }
+
     setErrorMsg("");
     setFeedbackMsg("");
     setCelebrationMsg("");
@@ -116,44 +120,9 @@ export default function CampaignActions({
     router.refresh();
   }
 
-  async function handleCreatePledge(event) {
-    event.preventDefault();
-    setErrorMsg("");
-    setFeedbackMsg("");
-    setCelebrationMsg("");
-    setLoading(true);
-
-    const res = await createPledgeAction({
-      campaignId: campaign.id,
-      slug: campaign.slug,
-      amount: pledgeAmount,
-      tierName: selectedTierName,
-      message: pledgeMessage,
-    });
-
-    setLoading(false);
-
-    if (res?.error) {
-      setErrorMsg(res.error);
-      return;
-    }
-
-    setPledgeMessage("");
-    if (res.reachedFundingGoal) {
-      setCelebrationMsg(
-        `Selamat! Dukungan ${formatRupiah(
-          res.amount
-        )} membuat target pendanaan 100% tercapai!`
-      );
-    } else {
-      setFeedbackMsg(
-        `Terima kasih! Simulasi dukungan ${formatRupiah(
-          res.amount
-        )} telah tercatat.`
-      );
-    }
-
-    router.refresh();
+  function openPledgeWithTier(tier = null) {
+    setSelectedModalTier(tier || rewardTiers[0] || null);
+    setPledgeModalOpen(true);
   }
 
   return (
@@ -274,10 +243,22 @@ export default function CampaignActions({
                 type="text"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                placeholder="Alasan mendukung (opsional)"
+                placeholder="Alasan mendukung inovasi ini (opsional)"
                 maxLength={140}
                 className="w-full rounded-lg border border-neutral-200 px-3.5 py-2.5 text-xs outline-none focus:border-blue-500"
               />
+              <label className="flex cursor-pointer items-start gap-2 text-[11px] leading-snug text-neutral-600">
+                <input
+                  type="checkbox"
+                  checked={voluntaryAgreed}
+                  onChange={(e) => setVoluntaryAgreed(e.target.checked)}
+                  className="mt-0.5 h-3.5 w-3.5 rounded border-neutral-300 accent-blue-600"
+                />
+                <span>
+                  Saya mendukung petisi ini secara sukarela agar inisiatif dapat
+                  lanjut ke tahap pendanaan komunitas.
+                </span>
+              </label>
               <button
                 type="submit"
                 disabled={loading}
@@ -314,75 +295,47 @@ export default function CampaignActions({
           )}
 
           {isFunding && isLoggedIn && (
-            <form onSubmit={handleCreatePledge} className="space-y-3">
+            <div className="space-y-3">
               {rewardTiers.length > 0 && (
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700">
+                  <p className="text-xs font-semibold text-neutral-700">
                     Pilih Cepat Paket Dukungan
-                  </label>
+                  </p>
                   <div className="mt-1.5 grid grid-cols-3 gap-1.5">
-                    {rewardTiers.map((tier, idx) => {
-                      const active =
-                        selectedTierName === tier.name &&
-                        Number(pledgeAmount) === Number(tier.amount);
-                      return (
-                        <button
-                          key={idx}
-                          type="button"
-                          onClick={() => {
-                            setSelectedTierName(tier.name);
-                            setPledgeAmount(String(tier.amount));
-                          }}
-                          className={`cursor-pointer rounded-lg border px-2 py-2 text-center text-xs font-semibold transition-colors ${
-                            active
-                              ? "border-orange-500 bg-orange-50 text-orange-700"
-                              : "border-neutral-200 text-neutral-700 hover:border-neutral-400"
-                          }`}
-                        >
+                    {rewardTiers.map((tier, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => openPledgeWithTier(tier)}
+                        className="cursor-pointer rounded-lg border border-neutral-200 px-2 py-2 text-center transition-colors hover:border-orange-500 hover:bg-orange-50/60"
+                      >
+                        <span className="block truncate text-[11px] font-bold text-neutral-950">
                           {tier.name}
-                        </button>
-                      );
-                    })}
+                        </span>
+                        <span className="block text-[10px] font-bold text-orange-600">
+                          {formatRupiah(tier.amount)}
+                        </span>
+                      </button>
+                    ))}
                   </div>
                 </div>
               )}
 
-              <div>
-                <label className="block text-xs font-semibold text-neutral-700">
-                  Nominal Dukungan (Rp)
-                </label>
-                <input
-                  type="number"
-                  min={10000}
-                  step={10000}
-                  required
-                  value={pledgeAmount}
-                  onChange={(e) => {
-                    setPledgeAmount(e.target.value);
-                    setSelectedTierName("Dukungan Bebas");
-                  }}
-                  className="mt-1.5 w-full rounded-lg border border-neutral-200 px-3.5 py-2.5 text-sm font-semibold outline-none focus:border-orange-500"
-                />
-              </div>
-
-              <input
-                type="text"
-                value={pledgeMessage}
-                onChange={(e) => setPledgeMessage(e.target.value)}
-                placeholder="Pesan semangat untuk kreator (opsional)"
-                maxLength={140}
-                className="w-full rounded-lg border border-neutral-200 px-3.5 py-2.5 text-xs outline-none focus:border-orange-500"
-              />
-
               <button
-                type="submit"
-                disabled={loading}
-                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-orange-500 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-orange-600 disabled:opacity-60"
+                type="button"
+                onClick={() => openPledgeWithTier(null)}
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-orange-500 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-orange-600"
               >
-                {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                Konfirmasi Dukungan (Simulasi)
+                Dukung Proyek Ini
               </button>
-            </form>
+
+              <PledgeModal
+                open={pledgeModalOpen}
+                onOpenChange={setPledgeModalOpen}
+                campaign={campaign}
+                initialTier={selectedModalTier}
+              />
+            </div>
           )}
 
           {campaign.stage === "terdanai" && (

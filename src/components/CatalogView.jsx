@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, MapPin, Search, Users } from "lucide-react";
 import CampaignCard from "@/components/CampaignCard";
 import CatalogFilterBar from "@/components/CatalogFilterBar";
+import CatalogSortDropdown from "@/components/CatalogSortDropdown";
 import CreatorAvatar from "@/components/CreatorAvatar";
 import { FadeIn, StaggerGrid, StaggerItem } from "@/components/Motion";
 import {
@@ -290,9 +291,7 @@ export default function CatalogView({
   actionSlot = null,
   bottomCta = null,
 }) {
-  const isUnfiltered =
-    !activeQuery && activeCategory === "all" && activeStatus === "all";
-  const showSpotlight = isUnfiltered && Boolean(spotlightCampaign);
+  const showSpotlight = Boolean(spotlightCampaign);
 
   return (
     <div>
@@ -310,39 +309,9 @@ export default function CatalogView({
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3">
-                <form
-                  action={basePath}
-                  method="GET"
-                  className="flex w-full gap-2 sm:w-auto"
-                >
-                  {activeCategory !== "all" && (
-                    <input type="hidden" name="category" value={activeCategory} />
-                  )}
-                  {statusTabs && activeStatus !== "all" && (
-                    <input type="hidden" name="status" value={activeStatus} />
-                  )}
-                  {activeSort && <input type="hidden" name="sort" value={activeSort} />}
-                  <div className="relative flex-1 sm:w-64">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-                    <input
-                      type="search"
-                      name="q"
-                      defaultValue={activeQuery}
-                      placeholder="Cari judul atau lokasi..."
-                      className="w-full rounded-lg border border-neutral-200 bg-white py-2.5 pl-9 pr-3 text-sm text-neutral-950 outline-none focus:border-neutral-950"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    className="rounded-lg bg-neutral-950 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-orange-500"
-                  >
-                    Cari
-                  </button>
-                </form>
-
-                {actionSlot}
-              </div>
+              {actionSlot && (
+                <div className="flex shrink-0 items-center">{actionSlot}</div>
+              )}
             </div>
 
             {summaryStats.length > 0 && (
@@ -372,37 +341,58 @@ export default function CatalogView({
 
       {/* Full Filterable Catalog */}
       <section className="mx-auto max-w-7xl px-6 py-10 sm:px-10 lg:px-14">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <h2 className="font-display text-xl font-bold text-neutral-950 sm:text-2xl">
             {mode === "petisi" ? "Jelajahi Semua Petisi" : "Jelajahi Proyek Urun Dana"}
           </h2>
 
-          {sortOptions && sortOptions.length > 0 && (
-            <div className="flex flex-wrap items-center gap-4 text-xs">
-              <span className="text-neutral-500">Urutkan:</span>
-              {sortOptions.map((opt) => {
-                const isActive = activeSort === opt.key;
-                return (
-                  <Link
-                    key={opt.key}
-                    href={buildHref(basePath, {
-                      category: activeCategory,
-                      status: activeStatus,
-                      sort: opt.key,
-                      q: activeQuery,
-                    })}
-                    className={`font-semibold transition-colors ${
-                      isActive
-                        ? "text-orange-600 underline underline-offset-4"
-                        : "text-neutral-600 hover:text-neutral-950"
-                    }`}
-                  >
-                    {opt.label}
-                  </Link>
-                );
-              })}
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <form
+              action={basePath}
+              method="GET"
+              className="flex w-full items-center gap-2 sm:w-auto"
+            >
+              {activeCategory !== "all" && (
+                <input type="hidden" name="category" value={activeCategory} />
+              )}
+              {statusTabs && activeStatus !== "all" && (
+                <input type="hidden" name="status" value={activeStatus} />
+              )}
+              {activeSort && <input type="hidden" name="sort" value={activeSort} />}
+              <div className="relative flex-1 sm:w-64">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+                <input
+                  id={`catalog-search-${mode}`}
+                  type="search"
+                  name="q"
+                  defaultValue={activeQuery}
+                  placeholder="Cari judul atau lokasi..."
+                  className="w-full rounded-lg border border-neutral-200 bg-white py-2.5 pl-9 pr-3 text-sm text-neutral-950 outline-none transition-colors focus:border-neutral-950"
+                />
+              </div>
+              <button
+                type="submit"
+                className="cursor-pointer rounded-lg bg-neutral-950 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-orange-500"
+              >
+                Cari
+              </button>
+            </form>
+
+            {sortOptions && sortOptions.length > 0 && (
+              <CatalogSortDropdown
+                activeSort={activeSort}
+                sortLinks={sortOptions.map((opt) => ({
+                  ...opt,
+                  href: buildHref(basePath, {
+                    category: activeCategory,
+                    status: activeStatus,
+                    sort: opt.key,
+                    q: activeQuery,
+                  }),
+                }))}
+              />
+            )}
+          </div>
         </div>
 
         {/* Kickstarter-Style Horizontal Underline Category Bar */}
@@ -442,6 +432,7 @@ export default function CatalogView({
           {(activeQuery || activeCategory !== "all" || activeStatus !== "all") && (
             <Link
               href={basePath}
+              scroll={false}
               className="font-semibold text-orange-600 hover:underline"
             >
               Reset filter
@@ -460,13 +451,18 @@ export default function CatalogView({
             </p>
             <Link
               href={basePath}
+              scroll={false}
               className="mt-5 inline-block rounded-lg bg-neutral-950 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-orange-500"
             >
               Tampilkan Semua
             </Link>
           </div>
         ) : (
-          <StaggerGrid className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <StaggerGrid
+            key={`${activeCategory}-${activeStatus}-${activeSort}-${activeQuery}`}
+            immediate
+            className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+          >
             {campaigns.map((campaign) => (
               <StaggerItem key={campaign.slug}>
                 <CampaignCard campaign={campaign} />

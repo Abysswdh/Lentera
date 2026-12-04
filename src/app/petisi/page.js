@@ -35,7 +35,6 @@ export default async function PetisiPage({ searchParams }) {
   const sort = SORT_OPTIONS.some((s) => s.key === resolved?.sort)
     ? resolved.sort
     : "dekat";
-  const ajukan = resolved?.ajukan === "1";
 
   const [{ campaigns: filtered }, { campaigns: allPetitions }, { user }] =
     await Promise.all([
@@ -61,7 +60,6 @@ export default async function PetisiPage({ searchParams }) {
   const createModalButton = (label, className) => (
     <CreateCampaignModal
       isLoggedIn={Boolean(user)}
-      defaultOpen={ajukan && Boolean(user)}
       trigger={
         <span className="inline-flex items-center gap-1.5">
           <Plus className="h-4 w-4" />
@@ -115,7 +113,7 @@ export default async function PetisiPage({ searchParams }) {
                 Langkah Awal di Lentera
               </p>
               <h3 className="mt-2 font-display text-2xl font-extrabold leading-tight text-white">
-                Punya solusi untuk ketahanan iklim, ekonomi, atau digital?
+                Punya gagasan inovasi untuk masyarakat sekitarmu?
               </h3>
               <p className="mt-2 text-sm text-white/80">
                 Ajukan petisi terlebih dahulu untuk menguji kebutuhan publik. Begitu kuota
