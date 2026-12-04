@@ -62,7 +62,20 @@ const itemVariants = {
   },
 };
 
-export function StaggerGrid({ children, className = "" }) {
+export function StaggerGrid({ children, className = "", immediate = false }) {
+  if (immediate) {
+    return (
+      <motion.div
+        variants={gridVariants}
+        initial="hidden"
+        animate="visible"
+        className={className}
+      >
+        {children}
+      </motion.div>
+    );
+  }
+
   return (
     <motion.div
       variants={gridVariants}

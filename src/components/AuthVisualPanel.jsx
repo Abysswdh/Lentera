@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 
-const AUTH_SLIDES = [
+export const AUTH_SLIDES = [
   {
     src: "https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=1200&q=80",
     alt: "Inovasi energi surya bersih untuk komunitas",
@@ -17,26 +18,32 @@ const AUTH_SLIDES = [
     alt: "Pertanian berkelanjutan dan ketahanan pangan",
   },
   {
-    src: "https://images.unsplash.com/photo-1606722590583-6951b5ea92ad?auto=format&fit=crop&w=1200&q=80",
-    alt: "Kriya lokal dan ekonomi inklusif Nusantara",
+    src: "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1200&q=80",
+    alt: "Warga dan penggerak komunitas Nusantara",
   },
 ];
 
 export default function AuthVisualPanel({
   className = "",
   headlineSize = "modal",
+  headlinePrefix = "Nyalakan",
+  headlineAccent = "ide bersama.",
+  subtitle = "Petisi publik & urun dana komunitas.",
+  slides = AUTH_SLIDES,
+  footerSlot = null,
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const safeSlides = slides.length > 0 ? slides : AUTH_SLIDES;
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % AUTH_SLIDES.length);
+      setActiveIndex((prev) => (prev + 1) % safeSlides.length);
     }, 5500);
 
     return () => clearInterval(timer);
-  }, []);
+  }, [safeSlides.length]);
 
-  const currentSlide = AUTH_SLIDES[activeIndex];
+  const currentSlide = safeSlides[activeIndex % safeSlides.length];
   const driftRight = activeIndex % 2 === 0;
 
   return (
@@ -71,29 +78,40 @@ export default function AuthVisualPanel({
       <div className="absolute inset-0 bg-gradient-to-t from-neutral-950/90 via-neutral-950/45 to-neutral-950/35" />
 
       <div className="relative z-10">
-        <img
-          src="/logos/lentera-wordmark-white.svg"
-          alt="Lentera"
-          className="h-8 w-auto"
-        />
+        {headlineSize === "page" ? (
+          <Link href="/" className="inline-block transition-opacity hover:opacity-90">
+            <img
+              src="/logos/lentera-wordmark-white.svg"
+              alt="Lentera"
+              className="h-11 w-auto sm:h-12"
+            />
+          </Link>
+        ) : (
+          <img
+            src="/logos/lentera-wordmark-white.svg"
+            alt="Lentera"
+            className="h-9 w-auto"
+          />
+        )}
       </div>
 
       <div className="relative z-10 max-w-sm">
         <p
           className={`font-display font-extrabold leading-tight ${
-            headlineSize === "page" ? "text-3xl" : "text-2xl"
+            headlineSize === "page" ? "text-3xl" : "text-2xl sm:text-3xl"
           }`}
         >
-          Nyalakan{" "}
-          <span className="text-lentera-gradient">ide bersama.</span>
+          {headlinePrefix}{" "}
+          <span className="text-lentera-gradient">{headlineAccent}</span>
         </p>
         <p
-          className={`mt-2 text-white/75 ${
-            headlineSize === "page" ? "text-sm" : "text-xs"
+          className={`mt-2.5 text-white/80 ${
+            headlineSize === "page" ? "text-sm" : "text-sm"
           }`}
         >
-          Petisi publik &amp; urun dana komunitas.
+          {subtitle}
         </p>
+        {footerSlot}
       </div>
     </div>
   );

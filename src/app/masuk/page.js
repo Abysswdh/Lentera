@@ -55,7 +55,7 @@ function MasukContent() {
 
 export default function MasukPage() {
   return (
-    <div className="grid min-h-[calc(100vh-4.5rem)] bg-white lg:grid-cols-12">
+    <div className="grid min-h-screen bg-white lg:grid-cols-12">
       {/* Left Editorial Slideshow Panel */}
       <AuthVisualPanel
         headlineSize="page"
@@ -65,6 +65,13 @@ export default function MasukPage() {
       {/* Right Clean Form Surface */}
       <div className="flex items-center justify-center px-6 py-12 sm:px-12 lg:col-span-6">
         <FadeIn immediate y={14} className="w-full max-w-sm">
+          <Link href="/" className="mb-8 inline-block lg:hidden">
+            <img
+              src="/logos/lentera-wordmark-dark.svg"
+              alt="Lentera"
+              className="h-9 w-auto"
+            />
+          </Link>
           <Suspense
             fallback={
               <div className="flex justify-center py-16">

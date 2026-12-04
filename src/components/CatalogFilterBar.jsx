@@ -30,6 +30,7 @@ export default function CatalogFilterBar({
             <Link
               key={item.key}
               href={item.href}
+              scroll={false}
               onMouseEnter={() => setHoveredCategory(item.key)}
               onFocus={() => setHoveredCategory(item.key)}
               onBlur={() => setHoveredCategory(null)}
@@ -65,6 +66,7 @@ export default function CatalogFilterBar({
               <Link
                 key={item.key}
                 href={item.href}
+                scroll={false}
                 onMouseEnter={() => setHoveredStatus(item.key)}
                 onFocus={() => setHoveredStatus(item.key)}
                 onBlur={() => setHoveredStatus(null)}
