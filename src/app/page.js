@@ -2,7 +2,6 @@ import Link from "next/link";
 import {
   ArrowRight,
   ChevronDown,
-  Flame,
   MapPin,
   Users,
 } from "lucide-react";
@@ -281,8 +280,7 @@ export default async function HomePage() {
                         </>
                       ) : (
                         <>
-                          <span className="inline-flex items-center gap-1.5 text-orange-600">
-                            <Flame className="h-3.5 w-3.5" />
+                          <span className="text-orange-600">
                             {formatRupiah(spotlightCampaign.funding_raised)}
                           </span>
                           <span className="text-neutral-500">

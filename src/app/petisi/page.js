@@ -1,4 +1,4 @@
-import { Flame, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import CatalogView from "@/components/CatalogView";
 import CreateCampaignModal from "@/components/CreateCampaignModal";
 import { getCampaigns, getCurrentUser } from "@/lib/campaigns";
@@ -66,8 +66,7 @@ export default async function PetisiPage({ searchParams }) {
           <div className="absolute inset-0 bg-gradient-to-r from-neutral-950/90 via-neutral-950/75 to-neutral-950/45" />
           <div className="relative z-10 flex flex-col justify-between gap-6 md:flex-row md:items-center">
             <div className="max-w-xl">
-              <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-yellow-500">
-                <Flame className="h-4 w-4" />
+              <p className="text-xs font-semibold tracking-wide text-yellow-500 uppercase">
                 Langkah Awal di Lentera
               </p>
               <h3 className="mt-2 font-display text-2xl font-extrabold leading-tight text-white">

@@ -6,22 +6,13 @@ import * as Tabs from "@radix-ui/react-tabs";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowRight,
-  CheckCircle2,
-  Flame,
-  Leaf,
   MapPin,
-  Newspaper,
   Plus,
-  ShieldCheck,
-  Store,
-  Users,
 } from "lucide-react";
 import CampaignCard from "@/components/CampaignCard";
 import CreateCampaignModal from "@/components/CreateCampaignModal";
 import CreatorAvatar from "@/components/CreatorAvatar";
 import {
-  CATEGORY_META,
-  STAGE_META,
   formatRupiah,
   getProgressPercent,
 } from "@/lib/format";
@@ -32,45 +23,39 @@ const CURATED_TABS = [
   { key: "terdanai", label: "Kisah Terdanai", href: "/urun-dana?status=terdanai", linkLabel: "Semua Terdanai" },
 ];
 
-const PILLAR_INFO = [
-  {
-    key: "iklim",
-    icon: Leaf,
-    iconBg: "bg-green-100 text-green-700",
-    description:
-      "Energi surya, air bersih desa, biogas komunal, dan solusi ketahanan ekologi warga.",
-  },
-  {
-    key: "ekonomi",
-    icon: Store,
-    iconBg: "bg-orange-100 text-orange-600",
-    description:
-      "Koperasi penenun, cold storage nelayan, bengkel vokasi, hingga pasar rakyat inklusif.",
-  },
-  {
-    key: "digital",
-    icon: ShieldCheck,
-    iconBg: "bg-blue-100 text-blue-700",
-    description:
-      "Keamanan siber koperasi, literasi anti-penipuan lansia, dan akses internet terpencil.",
-  },
-];
-
 const HOW_IT_WORKS = [
   {
     num: "01",
-    title: "Validasi Publik lewat Petisi",
-    body: "Warga menandatangani petisi untuk membuktikan urgensi dan kesiapan komunitas sebelum penggalangan dana dimulai.",
+    tag: "Validasi Warga",
+    title: "Uji Urgensi Lewat Petisi Publik",
+    body: "Inovator mengajukan gagasan dan warga menandatangani petisi untuk memastikan solusi benar-benar dibutuhkan di lapangan.",
+    image:
+      "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=900&q=80",
+    alt: "Warga komunitas berkumpul dan menyuarakan dukungan",
+    href: "/petisi",
+    cta: "Lihat Petisi",
   },
   {
     num: "02",
-    title: "Transisi Otomatis ke Urun Dana",
-    body: "Begitu kuota suara tercapai, inovasi otomatis terbuka bagi publik untuk mendukung RAB dan paket apresiasi.",
+    tag: "Pendanaan Kolektif",
+    title: "Terbuka Otomatis ke Urun Dana",
+    body: "Begitu ambang suara tercapai, proyek otomatis membuka penggalangan dana lengkap dengan rincian RAB dan linimasa.",
+    image:
+      "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=900&q=80",
+    alt: "Tim inovator dan pendukung berkolaborasi merancang pendanaan",
+    href: "/urun-dana",
+    cta: "Lihat Urun Dana",
   },
   {
     num: "03",
+    tag: "Dampak Nyata",
     title: "Realisasi & Kabar Transparan",
-    body: "Setiap progres lapangan, alokasi anggaran, dan linimasa pelaksanaan dilaporkan terbuka kepada seluruh pendukung.",
+    body: "Setiap tahap pengadaan, pemasangan alat, dan manfaat komunitas dilaporkan terbuka kepada seluruh pendukung proyek.",
+    image:
+      "https://images.unsplash.com/photo-1531545514256-b1400bc00f31?auto=format&fit=crop&w=900&q=80",
+    alt: "Komunitas berdiskusi dan meninjau progres implementasi proyek",
+    href: "/urun-dana?status=terdanai",
+    cta: "Kisah Terdanai",
   },
 ];
 
@@ -145,27 +130,11 @@ export default function JelajahHub({
     return { petisi, urun_dana, terdanai };
   }, [campaigns]);
 
-  const pillarStats = useMemo(() => {
-    const map = {};
-    for (const key of ["iklim", "ekonomi", "digital"]) {
-      const items = campaigns.filter((c) => c.category === key);
-      const votes = items.reduce(
-        (sum, c) => sum + Number(c.signature_count || 0),
-        0
-      );
-      map[key] = { count: items.length, votes };
-    }
-    return map;
-  }, [campaigns]);
-
   const activeItems = curatedLists[activeTab] || [];
   const activeTabMeta =
     CURATED_TABS.find((t) => t.key === activeTab) || CURATED_TABS[0];
   const indicatorTab = hoveredTab ?? activeTab;
 
-  const spotStage = spotlight
-    ? STAGE_META[spotlight.stage] || STAGE_META.urun_dana
-    : null;
   const spotIsPetition = spotlight?.stage === "petisi";
   const spotPercent = spotlight
     ? spotIsPetition
@@ -252,8 +221,7 @@ export default function JelajahHub({
                 <h2 className="font-display text-lg font-bold text-neutral-950">
                   Sorotan Minggu Ini
                 </h2>
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-orange-600">
-                  <Flame className="h-3.5 w-3.5" />
+                <span className="text-xs font-semibold text-orange-600">
                   Pilihan Editor
                 </span>
               </div>
@@ -267,20 +235,14 @@ export default function JelajahHub({
                   alt={spotlight.title}
                   className="h-full w-full object-cover opacity-85 transition-transform duration-500 group-hover:scale-[1.03]"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-neutral-950/95 via-neutral-950/55 to-neutral-950/20" />
-
-                <div className="absolute inset-x-0 top-0 flex items-center justify-between p-5 sm:p-7">
-                  <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white backdrop-blur-xs">
-                    {spotStage?.label}
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-white/85">
-                    <MapPin className="h-3.5 w-3.5 text-yellow-400" />
-                    {spotlight.location}
-                  </span>
-                </div>
+                <div className="absolute inset-0 bg-gradient-to-t from-neutral-950/95 via-neutral-950/55 to-neutral-950/15" />
 
                 <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
-                  <h3 className="font-display text-2xl font-extrabold leading-tight text-white transition-colors group-hover:text-yellow-300 sm:text-3xl">
+                  <p className="inline-flex items-center gap-1.5 text-xs font-medium text-white/80">
+                    <MapPin className="h-3.5 w-3.5 text-yellow-400" />
+                    {spotlight.location}
+                  </p>
+                  <h3 className="mt-2 font-display text-2xl font-extrabold leading-tight text-white transition-colors group-hover:text-yellow-300 sm:text-3xl">
                     {spotlight.title}
                   </h3>
                   <p className="mt-2 line-clamp-2 max-w-xl text-sm leading-relaxed text-white/80">
@@ -329,8 +291,7 @@ export default function JelajahHub({
             {/* Right 5 Cols: Kabar Terbaru Lapangan */}
             <div className="lg:col-span-5">
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="inline-flex items-center gap-2 font-display text-lg font-bold text-neutral-950">
-                  <Newspaper className="h-4 w-4 text-orange-500" />
+                <h2 className="font-display text-lg font-bold text-neutral-950">
                   Kabar Terbaru Lapangan
                 </h2>
                 <Link
@@ -453,111 +414,66 @@ export default function JelajahHub({
         </Tabs.Root>
       </section>
 
-      {/* Section 3: 3 Pilar Ketahanan & Info Cara Kerja Lentera */}
+      {/* Section 3: Photographic Storytelling - Bagaimana Gagasan Warga Menjadi Nyata */}
       <section className="mx-auto max-w-7xl px-6 py-16 sm:px-10 lg:px-14">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-          <div>
-            <h2 className="font-display text-2xl font-extrabold tracking-tight text-neutral-950">
-              Pilar Ketahanan &amp; Info Platform
-            </h2>
-            <p className="mt-1 text-sm text-neutral-600">
-              Telusuri inisiatif berdasarkan fokus dampak atau pelajari mekanisme
-              dua tahap Lentera.
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="max-w-xl">
+            <p className="text-xs font-bold tracking-wide text-orange-600 uppercase">
+              Cara Kerja Lentera
             </p>
+            <h2 className="mt-1.5 font-display text-2xl font-extrabold tracking-tight text-neutral-950 sm:text-3xl">
+              Dari suara warga hingga proyek nyata di lapangan
+            </h2>
           </div>
+
+          <CreateCampaignModal
+            isLoggedIn={isLoggedIn}
+            trigger={
+              <span className="inline-flex items-center gap-1.5">
+                <Plus className="h-4 w-4" />
+                Ajukan Gagasan Anda
+              </span>
+            }
+            triggerClassName="cursor-pointer self-start rounded-lg bg-neutral-950 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-orange-500 sm:self-auto"
+          />
         </div>
 
-        <div className="mt-6 grid gap-6 md:grid-cols-3">
-          {PILLAR_INFO.map((pillar) => {
-            const Icon = pillar.icon;
-            const meta = CATEGORY_META[pillar.key];
-            const stat = pillarStats[pillar.key] || { count: 0, votes: 0 };
+        <div className="mt-8 grid gap-6 md:grid-cols-3">
+          {HOW_IT_WORKS.map((step) => (
+            <Link
+              key={step.num}
+              href={step.href}
+              className="group relative flex min-h-80 flex-col justify-end overflow-hidden rounded-2xl bg-neutral-950 p-6 sm:min-h-96 sm:p-7"
+            >
+              <img
+                src={step.image}
+                alt={step.alt}
+                className="absolute inset-0 h-full w-full object-cover opacity-80 transition-transform duration-500 group-hover:scale-[1.04]"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-neutral-950/95 via-neutral-950/55 to-neutral-950/15" />
 
-            return (
-              <div
-                key={pillar.key}
-                className="flex flex-col justify-between rounded-2xl border border-neutral-200/80 bg-[#FAF8F5] p-6"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span
-                      className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${pillar.iconBg}`}
-                    >
-                      <Icon className="h-5 w-5" />
-                    </span>
-                    <span className="text-xs font-semibold text-neutral-500">
-                      {stat.count} inisiatif &bull;{" "}
-                      {stat.votes.toLocaleString("id-ID")} suara
-                    </span>
-                  </div>
-
-                  <h3 className="mt-4 font-display text-lg font-bold text-neutral-950">
-                    {meta?.label}
-                  </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-neutral-600">
-                    {pillar.description}
-                  </p>
+              <div className="relative z-10">
+                <div className="flex items-center justify-between text-xs font-bold">
+                  <span className="text-yellow-400">{step.tag}</span>
+                  <span className="font-display text-2xl font-extrabold text-white/30">
+                    {step.num}
+                  </span>
                 </div>
 
-                <div className="mt-6 flex items-center gap-4 border-t border-neutral-200/70 pt-4 text-xs font-bold">
-                  <Link
-                    href={`/petisi?category=${pillar.key}`}
-                    className="inline-flex items-center gap-1 text-blue-700 hover:underline"
-                  >
-                    Lihat Petisi
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                  <Link
-                    href={`/urun-dana?category=${pillar.key}`}
-                    className="inline-flex items-center gap-1 text-orange-600 hover:underline"
-                  >
-                    Lihat Urun Dana
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                <h3 className="mt-2 font-display text-xl font-extrabold leading-snug text-white transition-colors group-hover:text-yellow-300">
+                  {step.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-white/80">
+                  {step.body}
+                </p>
 
-        {/* Info Strip: Cara Kerja Lentera */}
-        <div className="mt-10 rounded-2xl border border-neutral-200/80 bg-white p-6 sm:p-8">
-          <div className="flex items-center gap-2 text-xs font-bold tracking-wide text-orange-600 uppercase">
-            <Users className="h-4 w-4" />
-            Cara Kerja Lentera
-          </div>
-          <div className="mt-5 grid gap-6 md:grid-cols-3">
-            {HOW_IT_WORKS.map((step) => (
-              <div key={step.num} className="flex gap-3.5">
-                <span className="font-display text-xl font-extrabold text-orange-500">
-                  {step.num}
+                <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-white transition-transform group-hover:translate-x-1">
+                  {step.cta}
+                  <ArrowRight className="h-3.5 w-3.5" />
                 </span>
-                <div>
-                  <h3 className="font-display text-sm font-bold text-neutral-950">
-                    {step.title}
-                  </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-neutral-600">
-                    {step.body}
-                  </p>
-                </div>
               </div>
-            ))}
-          </div>
-
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-neutral-100 pt-5">
-            <span className="inline-flex items-center gap-2 text-xs font-medium text-neutral-600">
-              <CheckCircle2 className="h-4 w-4 text-green-600" />
-              Semua proyek urun dana telah lolos ambang validasi petisi warga.
-            </span>
-            <div className="flex items-center gap-4 text-xs font-bold">
-              <Link href="/petisi" className="text-neutral-950 hover:text-orange-600">
-                Jelajahi Petisi &rarr;
-              </Link>
-              <Link href="/urun-dana" className="text-neutral-950 hover:text-orange-600">
-                Jelajahi Urun Dana &rarr;
-              </Link>
-            </div>
-          </div>
+            </Link>
+          ))}
         </div>
       </section>
     </div>
