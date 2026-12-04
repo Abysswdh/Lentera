@@ -1,5 +1,8 @@
 import { Plus_Jakarta_Sans, Sora } from "next/font/google";
 import "./globals.css";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+import { MotionProvider } from "@/components/Motion";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -14,8 +17,9 @@ const sora = Sora({
 });
 
 export const metadata = {
-  title: "Lentera | Segera Hadir",
-  description: "Platform petisi dan urun dana inovasi ketahanan.",
+  title: "Lentera | Petisi & Urun Dana Inovasi Ketahanan",
+  description:
+    "Platform validasi petisi publik dan urun dana kolaboratif untuk mewujudkan inovasi iklim, ekonomi inklusif, dan masyarakat digital yang aman.",
   icons: {
     icon: "/favicon.svg",
   },
@@ -24,7 +28,13 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="id" className={`${jakarta.variable} ${sora.variable}`}>
-      <body className="font-sans antialiased">{children}</body>
+      <body className="flex min-h-screen flex-col bg-white font-sans text-neutral-950 antialiased">
+        <MotionProvider>
+          <Navbar />
+          <main className="flex-1">{children}</main>
+          <Footer />
+        </MotionProvider>
+      </body>
     </html>
   );
 }
