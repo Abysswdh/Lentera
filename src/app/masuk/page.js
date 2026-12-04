@@ -1,78 +1,88 @@
+"use client";
+
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowLeft, Loader2 } from "lucide-react";
+import AuthForm from "@/components/AuthForm";
+import AuthVisualPanel from "@/components/AuthVisualPanel";
+import { FadeIn } from "@/components/Motion";
+import { createClient } from "@/lib/supabase/client";
+
+function MasukContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextParam = searchParams.get("next") || "/";
+  const safeNext =
+    nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/";
+  const callbackError = searchParams.get("error");
+
+  const [checkingUser, setCheckingUser] = useState(true);
+
+  useEffect(() => {
+    const supabase = createClient();
+    if (!supabase) {
+      setCheckingUser(false);
+      return;
+    }
+
+    supabase.auth.getUser().then(({ data }) => {
+      if (data?.user) {
+        router.replace(safeNext);
+        return;
+      }
+      setCheckingUser(false);
+    });
+  }, [router, safeNext]);
+
+  if (checkingUser) {
+    return (
+      <div className="flex justify-center py-16">
+        <Loader2 className="h-6 w-6 animate-spin text-orange-500" />
+      </div>
+    );
+  }
+
+  return (
+    <AuthForm
+      nextPath={safeNext}
+      initialError={
+        callbackError ? "Autentikasi Google gagal. Silakan coba lagi." : ""
+      }
+    />
+  );
+}
 
 export default function MasukPage() {
   return (
-    <div className="mx-auto flex max-w-md flex-col px-4 py-16 sm:px-6">
-      <div className="rounded-3xl border border-neutral-100 bg-white p-8 shadow-sm">
-        <div className="flex flex-col items-center text-center">
-          <img
-            src="/logos/lentera-short-dark.svg"
-            alt="Lentera"
-            className="h-12 w-auto"
-          />
-          <h1 className="mt-4 font-display text-2xl font-extrabold text-neutral-950">
-            Masuk ke Lentera
-          </h1>
-          <p className="mt-1.5 text-sm text-neutral-500">
-            Tanda tangani petisi, dukung pendanaan, dan ajukan inovasi Anda.
-          </p>
-        </div>
+    <div className="grid min-h-[calc(100vh-4.5rem)] bg-white lg:grid-cols-12">
+      {/* Left Editorial Slideshow Panel */}
+      <AuthVisualPanel
+        headlineSize="page"
+        className="hidden p-12 lg:col-span-6 lg:flex lg:flex-col lg:justify-between"
+      />
 
-        <button
-          type="button"
-          className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm font-semibold text-neutral-800 transition-colors hover:bg-neutral-50"
-        >
-          Masuk dengan Google
-        </button>
-
-        <div className="my-6 flex items-center gap-3 text-xs text-neutral-500">
-          <span className="h-px flex-1 bg-neutral-100" />
-          <span>atau gunakan email</span>
-          <span className="h-px flex-1 bg-neutral-100" />
-        </div>
-
-        <form className="space-y-4">
-          <div>
-            <label
-              htmlFor="email"
-              className="block text-xs font-semibold text-neutral-700"
-            >
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              placeholder="nama@contoh.id"
-              className="mt-1.5 w-full rounded-xl border border-neutral-200 px-4 py-2.5 text-sm outline-none focus:border-orange-500"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="password"
-              className="block text-xs font-semibold text-neutral-700"
-            >
-              Kata Sandi
-            </label>
-            <input
-              id="password"
-              type="password"
-              placeholder="••••••••"
-              className="mt-1.5 w-full rounded-xl border border-neutral-200 px-4 py-2.5 text-sm outline-none focus:border-orange-500"
-            />
-          </div>
-          <button
-            type="submit"
-            className="w-full rounded-xl bg-orange-500 px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-orange-600"
+      {/* Right Clean Form Surface */}
+      <div className="flex items-center justify-center px-6 py-12 sm:px-12 lg:col-span-6">
+        <FadeIn immediate y={14} className="w-full max-w-sm">
+          <Suspense
+            fallback={
+              <div className="flex justify-center py-16">
+                <Loader2 className="h-6 w-6 animate-spin text-orange-500" />
+              </div>
+            }
           >
-            Masuk
-          </button>
-        </form>
+            <MasukContent />
+          </Suspense>
 
-        <p className="mt-6 text-center text-xs text-neutral-500">
-          <Link href="/" className="font-semibold text-orange-600 hover:underline">
+          <Link
+            href="/"
+            className="mt-10 inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 transition-colors hover:text-neutral-950"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
             Kembali ke Beranda
           </Link>
-        </p>
+        </FadeIn>
       </div>
     </div>
   );
