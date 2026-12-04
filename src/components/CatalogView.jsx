@@ -36,13 +36,10 @@ function SpotlightSection({ mode, spotlightCampaign, recommendedCampaigns }) {
       <div className="grid gap-10 lg:grid-cols-12">
         {/* Main Borderless Spotlight (7 cols) */}
         <FadeIn immediate y={14} className="lg:col-span-7">
-          <div className="mb-3.5 flex items-center justify-between">
+          <div className="mb-3.5">
             <h2 className="font-display text-lg font-bold text-neutral-950">
               {isPetitionMode ? "Petisi Unggulan" : "Urun Dana Pilihan"}
             </h2>
-            <span className="text-xs font-semibold text-orange-600">
-              {isPetitionMode ? "Prioritas validasi" : "Siap didanai"}
-            </span>
           </div>
 
           <Link href={`/ide/${spotlightCampaign.slug}`} className="group block">
@@ -250,7 +247,7 @@ export default function CatalogView({
   const showSpotlight = Boolean(spotlightCampaign);
 
   return (
-    <div>
+    <div className="overflow-x-clip">
       {/* Curated Spotlight & Recommendations */}
       {showSpotlight && (
         <SpotlightSection

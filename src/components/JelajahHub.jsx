@@ -418,10 +418,7 @@ export default function JelajahHub({
       <section className="mx-auto max-w-7xl px-6 py-16 sm:px-10 lg:px-14">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="max-w-xl">
-            <p className="text-xs font-bold tracking-wide text-orange-600 uppercase">
-              Cara Kerja Lentera
-            </p>
-            <h2 className="mt-1.5 font-display text-2xl font-extrabold tracking-tight text-neutral-950 sm:text-3xl">
+            <h2 className="font-display text-2xl font-extrabold tracking-tight text-neutral-950 sm:text-3xl">
               Dari suara warga hingga proyek nyata di lapangan
             </h2>
           </div>

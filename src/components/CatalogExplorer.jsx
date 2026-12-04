@@ -833,41 +833,31 @@ export default function CatalogExplorer({
         )}
       </div>
 
-      {/* Row 3: Explicit Active-Filter Guidance Strip */}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-neutral-50/80 px-4 py-2.5 text-xs">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium text-neutral-600">
-            {activeChips.length === 0 ? (
-              <>
-                Menampilkan semua{" "}
-                <strong className="text-neutral-950">{campaigns.length}</strong>{" "}
-                {noun}
-              </>
-            ) : (
-              <>
-                Menampilkan{" "}
-                <strong className="text-neutral-950">
-                  {filteredCampaigns.length}
-                </strong>{" "}
-                dari {campaigns.length} {noun} untuk:
-              </>
-            )}
-          </span>
+      {/* Row 3: Explicit Active-Filter Guidance Strip (only shown when filters are active) */}
+      {activeChips.length > 0 && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-neutral-50/80 px-4 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-medium text-neutral-600">
+              Menampilkan{" "}
+              <strong className="text-neutral-950">
+                {filteredCampaigns.length}
+              </strong>{" "}
+              dari {campaigns.length} {noun} untuk:
+            </span>
 
-          {activeChips.map((chip) => (
-            <button
-              key={chip.id}
-              type="button"
-              onClick={chip.onRemove}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-orange-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-orange-700 transition-colors hover:border-orange-400 hover:bg-orange-50"
-            >
-              <span>{chip.label}</span>
-              <X className="h-3 w-3" />
-            </button>
-          ))}
-        </div>
+            {activeChips.map((chip) => (
+              <button
+                key={chip.id}
+                type="button"
+                onClick={chip.onRemove}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-orange-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-orange-700 transition-colors hover:border-orange-400 hover:bg-orange-50"
+              >
+                <span>{chip.label}</span>
+                <X className="h-3 w-3" />
+              </button>
+            ))}
+          </div>
 
-        {activeChips.length > 0 && (
           <button
             type="button"
             onClick={resetAll}
@@ -875,8 +865,8 @@ export default function CatalogExplorer({
           >
             Hapus semua filter
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Results Grid */}
       {filteredCampaigns.length === 0 ? (

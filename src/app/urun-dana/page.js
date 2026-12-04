@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import CatalogView from "@/components/CatalogView";
+import EditorialCtaBanner from "@/components/EditorialCtaBanner";
 import { getCampaigns } from "@/lib/campaigns";
 
 export const dynamic = "force-dynamic";
@@ -58,35 +59,21 @@ export default async function UrunDanaPage({ searchParams }) {
       sortOptions={SORT_OPTIONS}
       activeSort={sort}
       bottomCta={
-        <div className="relative overflow-hidden rounded-xl bg-neutral-950 p-8 text-white sm:p-10">
-          <img
-            src="https://images.unsplash.com/photo-1531545514256-b1400bc00f31?auto=format&fit=crop&w=1400&q=80"
-            alt="Tim komunitas berdiskusi mewujudkan proyek"
-            className="absolute inset-0 h-full w-full object-cover opacity-45"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-neutral-950/90 via-neutral-950/75 to-neutral-950/45" />
-          <div className="relative z-10 flex flex-col justify-between gap-6 md:flex-row md:items-center">
-            <div className="max-w-xl">
-              <p className="text-xs font-semibold tracking-wide text-yellow-500 uppercase">
-                Semua Proyek Lewat Validasi Publik
-              </p>
-              <h3 className="mt-2 font-display text-2xl font-extrabold leading-tight text-white">
-                Bantu petisi lain mencapai ambang suara agar bisa didanai
-              </h3>
-              <p className="mt-2 text-sm text-white/80">
-                Setiap gagasan baru di Lentera dimulai dari tanda tangan warga. Satu suara
-                Anda bisa membuka tahap penggalangan dana proyek berikutnya.
-              </p>
-            </div>
+        <EditorialCtaBanner
+          imageUrl="https://images.unsplash.com/photo-1531545514256-b1400bc00f31?auto=format&fit=crop&w=1400&q=80"
+          imageAlt="Tim komunitas berdiskusi mewujudkan proyek"
+          title="Bantu petisi lain mencapai ambang suara agar bisa didanai"
+          description="Setiap gagasan baru di Lentera dimulai dari tanda tangan warga. Satu suara Anda bisa membuka tahap penggalangan dana proyek berikutnya."
+          action={
             <Link
               href="/petisi"
-              className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-white px-5 py-3 text-sm font-bold text-neutral-950 transition-colors hover:bg-orange-50"
+              className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-3 text-sm font-bold text-neutral-950 transition-colors hover:bg-orange-50"
             >
               Lihat Petisi Aktif
               <ArrowRight className="h-4 w-4" />
             </Link>
-          </div>
-        </div>
+          }
+        />
       }
     />
   );

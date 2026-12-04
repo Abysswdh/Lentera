@@ -1,6 +1,7 @@
 import { Plus } from "lucide-react";
 import CatalogView from "@/components/CatalogView";
 import CreateCampaignModal from "@/components/CreateCampaignModal";
+import EditorialCtaBanner from "@/components/EditorialCtaBanner";
 import { getCampaigns, getCurrentUser } from "@/lib/campaigns";
 
 export const dynamic = "force-dynamic";
@@ -57,32 +58,16 @@ export default async function PetisiPage({ searchParams }) {
       sortOptions={SORT_OPTIONS}
       activeSort={sort}
       bottomCta={
-        <div className="relative overflow-hidden rounded-xl bg-neutral-950 p-8 text-white sm:p-10">
-          <img
-            src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1400&q=80"
-            alt="Komunitas berkumpul dan berkolaborasi"
-            className="absolute inset-0 h-full w-full object-cover opacity-45"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-neutral-950/90 via-neutral-950/75 to-neutral-950/45" />
-          <div className="relative z-10 flex flex-col justify-between gap-6 md:flex-row md:items-center">
-            <div className="max-w-xl">
-              <p className="text-xs font-semibold tracking-wide text-yellow-500 uppercase">
-                Langkah Awal di Lentera
-              </p>
-              <h3 className="mt-2 font-display text-2xl font-extrabold leading-tight text-white">
-                Punya gagasan inovasi untuk masyarakat sekitarmu?
-              </h3>
-              <p className="mt-2 text-sm text-white/80">
-                Ajukan petisi terlebih dahulu untuk menguji kebutuhan publik. Begitu kuota
-                tanda tangan tercapai, proyek Anda otomatis terbuka untuk urun dana.
-              </p>
-            </div>
-            {createModalButton(
-              "Ajukan Petisi Baru",
-              "shrink-0 rounded-lg bg-white px-5 py-3 text-sm font-bold text-neutral-950 transition-colors hover:bg-orange-50"
-            )}
-          </div>
-        </div>
+        <EditorialCtaBanner
+          imageUrl="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1400&q=80"
+          imageAlt="Komunitas berkumpul dan berkolaborasi"
+          title="Punya gagasan inovasi untuk masyarakat sekitarmu?"
+          description="Ajukan petisi terlebih dahulu untuk menguji kebutuhan publik. Begitu kuota tanda tangan tercapai, proyek Anda otomatis terbuka untuk urun dana."
+          action={createModalButton(
+            "Ajukan Petisi Baru",
+            "cursor-pointer rounded-lg bg-white px-5 py-3 text-sm font-bold text-neutral-950 transition-colors hover:bg-orange-50"
+          )}
+        />
       }
     />
   );
